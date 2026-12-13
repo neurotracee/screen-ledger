@@ -1,26 +1,30 @@
 const $ = (sel) => document.querySelector(sel);
+const I18N = window.I18N;
+let LANG = 'zh';
+const t = (key, vars) => I18N.t(LANG, key, vars);
 
-const state = { view: 'day', metric: 'fg', weekOffset: 0, day: null, week: null };
+const state = { view: 'day', metric: 'fg', weekOffset: 0, day: null, week: null, settings: null };
 
+// 应用名：能对应上英文名的就给两套，其余专有名词两边一样写
 const NAMES = {
   chrome: 'Chrome',
   msedge: 'Edge',
   firefox: 'Firefox',
   code: 'VS Code',
-  explorer: '文件资源管理器',
-  wechat: '微信',
-  weixin: '微信',
+  explorer: ['文件资源管理器', 'File Explorer'],
+  wechat: ['微信', 'WeChat'],
+  weixin: ['微信', 'WeChat'],
   qq: 'QQ',
-  douyin: '抖音',
+  douyin: ['抖音', 'Douyin'],
   steam: 'Steam',
   spotify: 'Spotify',
   potplayermini64: 'PotPlayer',
   potplayermini: 'PotPlayer',
-  windowsterminal: 'Windows 终端',
+  windowsterminal: ['Windows 终端', 'Windows Terminal'],
   powershell: 'PowerShell',
   pwsh: 'PowerShell',
-  cmd: '命令提示符',
-  notepad: '记事本',
+  cmd: ['命令提示符', 'Command Prompt'],
+  notepad: ['记事本', 'Notepad'],
   notion: 'Notion',
   obsidian: 'Obsidian',
   wps: 'WPS',
@@ -29,19 +33,27 @@ const NAMES = {
   powerpnt: 'PowerPoint',
   telegram: 'Telegram',
   discord: 'Discord',
-  bilibili: '哔哩哔哩',
+  bilibili: ['哔哩哔哩', 'Bilibili'],
 };
 
-const pretty = (p) => NAMES[p.toLowerCase()] || p.charAt(0).toUpperCase() + p.slice(1);
+const pretty = (p) => {
+  const v = NAMES[String(p).toLowerCase()];
+  if (Array.isArray(v)) return v[LANG === 'en' ? 1 : 0];
+  return v || p.charAt(0).toUpperCase() + p.slice(1);
+};
+
+const pad = (n) => String(n).padStart(2, '0');
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WD_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function fmt(sec) {
   sec = Math.max(0, Math.round(sec || 0));
-  if (sec < 60) return `${sec} 秒`;
+  if (sec < 60) return t('dur.sec', { n: sec });
   const totalMin = Math.round(sec / 60);   // 先折成分钟再拆，避免出现 60 分
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  if (h === 0) return `${m} 分钟`;
-  return `${h} 小时 ${String(m).padStart(2, '0')} 分`;
+  if (h === 0) return t('dur.min', { n: m });
+  return t('dur.hm', { h, m: pad(m) });
 }
 
 function fmtShort(sec) {
@@ -50,7 +62,7 @@ function fmtShort(sec) {
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   if (h === 0) return `${m}m`;
-  return `${h}h${String(m).padStart(2, '0')}`;
+  return `${h}h${pad(m)}`;
 }
 
 function deltaNode(pctValue, suffix = '') {
@@ -66,12 +78,47 @@ function deltaNode(pctValue, suffix = '') {
 
 function weekdayCN(key) {
   const [y, m, d] = key.split('-').map(Number);
-  return '周' + '日一二三四五六'[new Date(y, m - 1, d).getDay()];
+  const day = new Date(y, m - 1, d).getDay();
+  return LANG === 'en' ? WD_EN[day] : '周' + '日一二三四五六'[day];
 }
 
 function md(key) {
   const [, m, d] = key.split('-').map(Number);
-  return `${m}月${d}日`;
+  return LANG === 'en' ? `${MON[m - 1]} ${d}` : `${m}月${d}日`;
+}
+
+function mdShort(key) {
+  const [, m, d] = key.split('-').map(Number);
+  return LANG === 'en' ? `${MON[m - 1]} ${d}` : `${m}/${d}`;
+}
+
+// 英文把星期放前面（Sun, Dec 13），中文保持「12月13日 周日」
+function dateLabel(key) {
+  return LANG === 'en' ? `${weekdayCN(key)}, ${md(key)}` : `${md(key)} ${weekdayCN(key)}`;
+}
+
+// 主进程只给对比的事实（昨日/上周/某个日期），文案在这边按当前语言拼
+function compareLabel(cmp, fallbackKey = 'cmp.yesterday') {
+  if (!cmp) return t(fallbackKey);
+  if (cmp.kind === 'date') return t('cmp.vsDate', { date: cmp.date });
+  if (cmp.kind === 'lastWeek') return t('cmp.lastWeek');
+  return t('cmp.yesterday');
+}
+
+/* ---------------- 翻译静态标记 ---------------- */
+
+function applyStatic() {
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    if (key) el.textContent = t(key);
+  });
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  // 英文文案更长，侧栏给宽一点，避免一行折成三行
+  document.body.dataset.lang = LANG;
+  document.title = t('app.title');
+  document.querySelectorAll('#langSeg button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.lang === LANG);
+  });
 }
 
 /* ---------------- 今天 ---------------- */
@@ -79,53 +126,55 @@ function md(key) {
 function renderDay(data) {
   state.day = data;
   const isToday = data.isToday;
-  $('#pageTitle').textContent = isToday ? '今天' : `${md(data.date)} ${weekdayCN(data.date)}`;
+  $('#pageTitle').textContent = isToday ? t('day.today') : dateLabel(data.date);
   $('#pageSub').textContent = isToday
-    ? `${md(data.date)} ${weekdayCN(data.date)} · 每秒都在记，只算挂在前台的那个窗口`
-    : `${md(data.date)} ${weekdayCN(data.date)} · 历史快照`;
+    ? t('day.subNow', { date: dateLabel(data.date) })
+    : t('day.subPast', { date: dateLabel(data.date) });
 
   const activeShare = data.fg ? (data.act / data.fg) * 100 : 0;
+  const cmp = compareLabel(data.compare);
   $('#kpis').innerHTML = `
     <div class="kpi accent">
-      <div class="label">前台总时长</div>
+      <div class="label">${t('kpi.fg')}</div>
       <div class="value">${fmt(data.fg)}</div>
-      <div class="delta">${data.compareLabel} ${deltaNode(data.deltaFgPct)}</div>
+      <div class="delta">${cmp} ${deltaNode(data.deltaFgPct)}</div>
     </div>
     <div class="kpi">
-      <div class="label">活跃输入时长</div>
+      <div class="label">${t('kpi.act')}</div>
       <div class="value">${fmt(data.act)}</div>
-      <div class="delta">${data.compareLabel} ${deltaNode(data.deltaActPct)}</div>
+      <div class="delta">${cmp} ${deltaNode(data.deltaActPct)}</div>
     </div>
     <div class="kpi">
-      <div class="label">活跃占比</div>
+      <div class="label">${t('kpi.share')}</div>
       <div class="value">${activeShare.toFixed(0)}<small>%</small></div>
-      <div class="delta flat">碰了键鼠 / 触屏的时间比例</div>
+      <div class="delta flat">${t('kpi.shareHint')}</div>
     </div>
     <div class="kpi">
-      <div class="label">电脑醒着</div>
+      <div class="label">${t('kpi.uptime')}</div>
       <div class="value">${fmt(data.uptime)}</div>
-      <div class="delta flat">含挂机与锁屏</div>
+      <div class="delta flat">${t('kpi.uptimeHint')}</div>
     </div>`;
 
-  $('#chartTitle').textContent = '24 小时分布';
+  $('#chartTitle').textContent = t('chart.hours');
   const maxFg = Math.max(1800, ...data.hours.map((h) => h.fg));
   const hasData = data.hours.some((h) => h.fg > 0);
   $('#chart').className = 'chart';
+  $('#chart').style.display = '';
   $('#chart').innerHTML = hasData
     ? data.hours
         .map((h) => {
           const outer = h.fg ? Math.max(2, (h.fg / maxFg) * 100) : 0;
           const inner = h.fg ? Math.max(2, (h.act / h.fg) * outer) : 0;
           const label = h.h % 3 === 0 ? `${h.h}:00` : '';
-          return `<div class="bar-wrap" title="${h.h}:00 前台 ${fmt(h.fg)} / 活跃 ${fmt(h.act)}">
+          return `<div class="bar-wrap" title="${t('tt.bar', { h: h.h, fg: fmt(h.fg), act: fmt(h.act) })}">
         <div class="bar" style="height:${outer}%"><div class="inner" style="height:${outer ? (inner / outer) * 100 : 0}%"></div></div>
         <span>${label}</span>
       </div>`;
         })
         .join('')
-    : `<div class="empty" style="width:100%;align-self:center">这个小时段还没有记录，挂着跑一会儿就有了。</div>`;
+    : `<div class="empty" style="width:100%;align-self:center">${t('chart.hoursEmpty')}</div>`;
 
-  renderApps(data.apps);
+  renderApps(data.apps, cmp);
   renderRecent();
 }
 
@@ -133,9 +182,9 @@ function renderDay(data) {
 
 function renderWeek(data) {
   state.week = data;
-  const label = data.isCurrent ? '本周' : `${md(data.from)} — ${md(data.to)}`;
+  const label = data.isCurrent ? t('week.thisTitle') : `${md(data.from)} — ${md(data.to)}`;
   $('#pageTitle').textContent = label;
-  $('#pageSub').textContent = `${data.from} 至 ${data.to} · ${data.isCurrent ? '本周' : '已结束的一周'}`;
+  $('#pageSub').textContent = `${data.from} → ${data.to} · ${t(data.isCurrent ? 'week.this' : 'week.past')}`;
 
   const days = data.days.length ? data.days : [];
   const avg = days.length ? data.fg / days.length : 0;
@@ -143,27 +192,27 @@ function renderWeek(data) {
 
   $('#kpis').innerHTML = `
     <div class="kpi accent">
-      <div class="label">本周前台总时长</div>
+      <div class="label">${t('kpi.weekFg')}</div>
       <div class="value">${fmt(data.fg)}</div>
-      <div class="delta">${data.compareLabel} ${deltaNode(data.deltaFgPct)}</div>
+      <div class="delta">${compareLabel(data.compare)} ${deltaNode(data.deltaFgPct)}</div>
     </div>
     <div class="kpi">
-      <div class="label">本周活跃输入</div>
+      <div class="label">${t('kpi.weekAct')}</div>
       <div class="value">${fmt(data.act)}</div>
-      <div class="delta">${data.compareLabel} ${deltaNode(data.deltaActPct)}</div>
+      <div class="delta">${compareLabel(data.compare)} ${deltaNode(data.deltaActPct)}</div>
     </div>
     <div class="kpi">
-      <div class="label">日均前台</div>
+      <div class="label">${t('kpi.dayAvg')}</div>
       <div class="value">${fmt(avg)}</div>
-      <div class="delta flat">按 ${days.length} 天计算</div>
+      <div class="delta flat">${t('kpi.dayAvgHint', { n: days.length })}</div>
     </div>
     <div class="kpi">
-      <div class="label">相对上周变化</div>
+      <div class="label">${t('kpi.vsPrevWeek')}</div>
       <div class="value">${data.deltaFgPct === null ? '—' : `${data.deltaFgPct >= 0 ? '+' : ''}${data.deltaFgPct.toFixed(1)}<small>%</small>`}</div>
-      <div class="delta ${data.deltaFgPct >= 0 ? 'up' : 'down'}">${data.deltaFgSec === null ? '无上周数据' : `${data.deltaFgSec >= 0 ? '多' : '少'} ${fmt(Math.abs(data.deltaFgSec))}`}</div>
+      <div class="delta ${data.deltaFgPct >= 0 ? 'up' : 'down'}">${data.deltaFgSec === null ? t('kpi.noPrev') : `${t(data.deltaFgSec >= 0 ? 'kpi.changeMore' : 'kpi.changeLess')} ${fmt(Math.abs(data.deltaFgSec))}`}</div>
     </div>`;
 
-  $('#chartTitle').textContent = '每天用时';
+  $('#chartTitle').textContent = t('chart.perDay');
   $('#chart').style.display = 'block';
   $('#chart').className = 'chart-block';
   $('#chart').innerHTML =
@@ -173,7 +222,7 @@ function renderWeek(data) {
         const w = (d.fg / maxDay) * 100;
         const a = d.fg ? (d.act / d.fg) * w : 0;
         return `<div class="wbar-row">
-          <div class="day">${weekdayCN(d.date)} ${md(d.date)}</div>
+          <div class="day">${dateLabel(d.date)}</div>
           <div class="wbar-track">
             <div class="wbar-fill" style="width:${w}%"></div>
             <div class="wbar-act" style="width:${a}%"></div>
@@ -185,27 +234,28 @@ function renderWeek(data) {
       .join('') +
     `</div>`;
 
-  renderApps(data.apps, '上周同期');
+  renderApps(data.apps, compareLabel({ kind: 'lastWeek' }));
 }
 
 /* ---------------- 整体历史 ---------------- */
 
 async function renderHistory() {
   const weeks = (await window.api.history(10)).filter((w) => w.fg > 0);
-  $('#pageTitle').textContent = '历史';
-  $('#pageSub').textContent = '按周汇总，点一行看那一周的应用明细';
+  $('#pageTitle').textContent = t('hist.title');
+  $('#pageSub').textContent = t('hist.sub');
   $('#kpis').innerHTML = '';
 
   const max = Math.max(1, ...weeks.map((w) => w.fg));
-  $('#chartTitle').textContent = '每周前台总时长';
+  $('#chartTitle').textContent = t('chart.weekly');
+  $('#chart').style.display = 'block';
   $('#chart').className = 'chart-block';
   $('#chart').innerHTML =
     `<div style="display:flex;flex-direction:column;gap:10px">` +
     weeks
-      .map((w, i) => {
+      .map((w) => {
         const width = (w.fg / max) * 100;
         return `<div class="wbar-row" data-from="${w.from}" style="cursor:pointer">
-          <div class="day" style="width:132px">${md(w.from).replace('月', '/').replace('日', '')} — ${md(w.to).replace('月', '/').replace('日', '')}</div>
+          <div class="day" style="width:132px">${mdShort(w.from)} — ${mdShort(w.to)}</div>
           <div class="wbar-track"><div class="wbar-fill" style="width:${width}%"></div></div>
           <div class="num">${fmtShort(w.fg)}</div>
           <div class="delta">${deltaNode(w.deltaFgPct)}</div>
@@ -229,8 +279,8 @@ async function renderHistory() {
   });
 
   $('#apps').innerHTML = weeks.length
-    ? `<div class="empty">点上面的任意一周，就能看到那一周每个应用用了多久、比前一周涨跌多少。</div>`
-    : `<div class="empty">还没有攒够数据。等记录满一周，这里会自动长出对比。</div>`;
+    ? `<div class="empty">${t('hist.hint')}</div>`
+    : `<div class="empty">${t('hist.empty')}</div>`;
   $('#appsHint').textContent = '';
 }
 
@@ -261,7 +311,7 @@ function renderDonut(rows, key) {
     c: PALETTE[i % PALETTE.length],
   }));
   const rest = total - segs.reduce((s, x) => s + x.v, 0);
-  if (rest > 1) segs.push({ label: '其他', v: rest, c: '#c9cede' });
+  if (rest > 1) segs.push({ label: t('apps.other'), v: rest, c: '#c9cede' });
 
   const R = 54;
   const C = 2 * Math.PI * R;
@@ -281,7 +331,7 @@ function renderDonut(rows, key) {
     <svg viewBox="0 0 140 140" width="158" height="158" class="donut">
       ${arcs}
       <text x="70" y="66" text-anchor="middle" class="dn-v">${fmtShort(total)}</text>
-      <text x="70" y="84" text-anchor="middle" class="dn-l">${key === 'fg' ? '前台总计' : '活跃总计'}</text>
+      <text x="70" y="84" text-anchor="middle" class="dn-l">${t(key === 'fg' ? 'donut.fg' : 'donut.act')}</text>
     </svg>
     <div class="dlegend">
       ${segs
@@ -292,12 +342,12 @@ function renderDonut(rows, key) {
 
 let appsSeq = 0;
 
-async function renderApps(rows, compareLabel = '较昨日同期') {
+async function renderApps(rows, compare = '') {
   const seq = ++appsSeq; // 图标是异步取的，慢一步的旧渲染不许覆盖新数据
   const key = state.metric;
   const total = rows.reduce((s, r) => s + (key === 'fg' ? r.fg : r.act), 0) || 1;
   if (!rows.length) {
-    $('#apps').innerHTML = `<div class="empty">还没有数据。保持程序运行几分钟，这里就会出现你正在用的应用。</div>`;
+    $('#apps').innerHTML = `<div class="empty">${t('apps.empty')}</div>`;
     $('#donut').innerHTML = '';
     return;
   }
@@ -315,7 +365,7 @@ async function renderApps(rows, compareLabel = '较昨日同期') {
         : pretty(r.p).slice(0, 1);
       const color = PALETTE[i % PALETTE.length];
       return `<div class="app-row" data-proc="${r.p}"
-          title="${pretty(r.p)}｜前台 ${fmt(r.fg)}｜活跃 ${fmt(r.act)}｜占 ${share.toFixed(1)}%">
+          title="${t('tt.app', { name: pretty(r.p), fg: fmt(r.fg), act: fmt(r.act), share: share.toFixed(1) })}">
         <div class="avatar">${avatar}</div>
         <div class="app-name">${pretty(r.p)}</div>
         <div class="track"><i style="width:${share.toFixed(1)}%;background:${color}"></i></div>
@@ -331,7 +381,9 @@ async function renderApps(rows, compareLabel = '较昨日同期') {
   $('#apps').querySelectorAll('.app-row').forEach((row) => {
     row.addEventListener('click', () => openDrawer(row.dataset.proc));
   });
-  $('#appsHint').textContent = `${compareLabel} · 点一行看历史`;
+  $('#appsHint').textContent = compare
+    ? t('apps.hintWith', { compare })
+    : t('apps.hint');
 }
 
 /* ---------------- 最近 7 天 ---------------- */
@@ -345,10 +397,10 @@ async function renderRecent() {
       const actPct = d.fg ? (d.act / d.fg) * 100 : 0;
       const isToday = i === days.length - 1;
       return `<button class="wd${isToday ? ' today' : ''}" data-date="${d.date}"
-          title="${d.date} 前台 ${fmt(d.fg)} / 活跃 ${fmt(d.act)}">
+          title="${t('tt.recent', { date: d.date, fg: fmt(d.fg), act: fmt(d.act) })}">
         <span class="wd-bar"><i style="height:${h}%"><b style="height:${actPct}%"></b></i></span>
         <span class="wd-num">${d.fg ? fmtShort(d.fg) : '—'}</span>
-        <span class="wd-day">${isToday ? '今天' : weekdayCN(d.date)}</span>
+        <span class="wd-day">${isToday ? t('day.today') : weekdayCN(d.date)}</span>
       </button>`;
     })
     .join('');
@@ -367,7 +419,7 @@ async function renderRecent() {
 async function openDrawer(proc) {
   const detail = await window.api.appDetail(proc, 14);
   $('#drawerTitle').textContent = pretty(proc);
-  $('#drawerSub').textContent = `近 14 天共 ${fmt(detail.total)} · 每天的涨跌按前一日算`;
+  $('#drawerSub').textContent = t('drawer.total', { dur: fmt(detail.total) });
   const max = Math.max(1, ...detail.series.map((s) => s.fg));
 
   $('#drawerBody').innerHTML = `
@@ -381,14 +433,14 @@ async function openDrawer(proc) {
         .join('')}
     </div>
     <table class="dtable">
-      <thead><tr><th>日期</th><th>前台</th><th>活跃</th><th>较前一日</th></tr></thead>
+      <thead><tr><th>${t('drawer.date')}</th><th>${t('drawer.fg')}</th><th>${t('drawer.act')}</th><th>${t('drawer.delta')}</th></tr></thead>
       <tbody>
         ${detail.series
           .slice()
           .reverse()
           .map(
             (s) => `<tr>
-              <td>${md(s.date)} ${weekdayCN(s.date)}</td>
+              <td>${dateLabel(s.date)}</td>
               <td>${fmt(s.fg)}</td>
               <td>${fmt(s.act)}</td>
               <td>${deltaNode(s.deltaPct)}</td>
@@ -404,6 +456,120 @@ async function openDrawer(proc) {
 $('#drawerClose').addEventListener('click', () => $('#drawer').classList.add('hidden'));
 $('#drawer').addEventListener('click', (e) => {
   if (e.target.id === 'drawer') $('#drawer').classList.add('hidden');
+});
+
+/* ---------------- 检查更新 ---------------- */
+
+let lastUpdate = null;
+
+function renderUpdate(res) {
+  lastUpdate = res;
+  const dlg = $('#updateDlg');
+  const title = $('#updTitle');
+  const line = $('#updLine');
+  const notes = $('#updNotes');
+  const openBtn = $('#updOpen');
+  const skipBtn = $('#updSkip');
+
+  title.textContent = t('upd.title');
+  notes.innerHTML = '';
+  openBtn.classList.add('hidden');
+  skipBtn.classList.add('hidden');
+
+  if (!res) return;
+  if (res.ok && res.hasUpdate) {
+    title.textContent = t('upd.available', { ver: res.latest });
+    const parts = [t('upd.current', { ver: res.current })];
+    if (res.channel) parts.push(t('upd.channel', { channel: res.channel }));
+    line.textContent = parts.join(' · ');
+    if (res.notes && res.notes.length) {
+      notes.innerHTML = `<b>${t('upd.notes')}</b><ul>${res.notes.map((n) => `<li>${n}</li>`).join('')}</ul>`;
+    } else if (res.strong) {
+      notes.innerHTML = `<p class="muted">${t('upd.strong')}</p>`;
+    }
+    openBtn.classList.remove('hidden');
+    openBtn.dataset.url = res.url || res.releasesUrl || '';
+    skipBtn.classList.remove('hidden');
+  } else if (res.ok) {
+    title.textContent = t('upd.latest', { ver: res.current });
+    line.textContent = res.channel ? t('upd.channel', { channel: res.channel }) : '';
+  } else if (res.error === 'no-asset') {
+    title.textContent = t('upd.title');
+    line.textContent = t('upd.noAsset');
+    openBtn.textContent = t('upd.releases');
+    openBtn.classList.remove('hidden');
+    openBtn.dataset.url = res.url || res.releasesUrl || '';
+  } else if (res.error === 'rate-limited') {
+    title.textContent = t('upd.title');
+    line.textContent = t('upd.limited', { code: 403 });
+  } else {
+    title.textContent = t('upd.title');
+    line.textContent = t('upd.fail', { msg: res.detail || res.error || 'unknown' });
+  }
+  if (openBtn.classList.contains('hidden')) openBtn.textContent = t('upd.download');
+  dlg.classList.remove('hidden');
+}
+
+function closeUpdate() {
+  $('#updateDlg').classList.add('hidden');
+}
+
+$('#updClose').addEventListener('click', closeUpdate);
+$('#updateDlg').addEventListener('click', (e) => {
+  if (e.target.id === 'updateDlg') closeUpdate();
+});
+
+$('#updOpen').addEventListener('click', (e) => {
+  const url = e.currentTarget.dataset.url || (lastUpdate && lastUpdate.releasesUrl);
+  if (url) window.api.openUrl(url);
+});
+
+$('#updSkip').addEventListener('click', async () => {
+  if (lastUpdate && lastUpdate.latest) await window.api.skipVersion(lastUpdate.latest);
+  closeUpdate();
+});
+
+$('#autoCheck').addEventListener('change', (e) => {
+  window.api.setAutoCheck(e.target.checked);
+});
+
+let checking = false;
+$('#checkUpdate').addEventListener('click', async () => {
+  if (checking) return;
+  checking = true;
+  const btn = $('#checkUpdate');
+  btn.disabled = true;
+  btn.textContent = t('side.checking');
+  try {
+    const res = await window.api.checkUpdate();
+    renderUpdate(res);
+  } finally {
+    checking = false;
+    btn.disabled = false;
+    btn.textContent = t('side.check');
+  }
+});
+
+window.api.onUpdateResult((res) => renderUpdate(res));
+
+/* ---------------- 语言 ---------------- */
+
+async function switchLang(lang, persist = true) {
+  LANG = I18N.normalize(lang);
+  applyStatic();
+  if (persist) await window.api.setLang(LANG);
+  await refresh();
+  if (lastUpdate) renderUpdate(lastUpdate);
+}
+
+$('#langSeg').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-lang]');
+  if (!btn || btn.dataset.lang === LANG) return;
+  switchLang(btn.dataset.lang);
+});
+
+window.api.onLangChanged((lang) => {
+  if (I18N.normalize(lang) !== LANG) switchLang(lang, false);
 });
 
 /* ---------------- 视图切换 ---------------- */
@@ -440,8 +606,8 @@ document.querySelectorAll('#metricSeg button').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.metric = btn.dataset.metric;
     document.querySelectorAll('#metricSeg button').forEach((b) => b.classList.toggle('active', b === btn));
-    if (state.day && state.view === 'day') renderApps(state.day.apps);
-    if (state.week && state.view === 'week') renderApps(state.week.apps, '上周同期');
+    if (state.day && state.view === 'day') renderApps(state.day.apps, compareLabel(state.day.compare));
+    if (state.week && state.view === 'week') renderApps(state.week.apps, t('cmp.lastWeek'));
   });
 });
 
@@ -454,16 +620,28 @@ window.api.onWeeklyReport((report) => {
   const trend =
     report.deltaFgPct === null
       ? ''
-      : `，较前一周${report.deltaFgPct >= 0 ? '上升' : '下降'} ${Math.abs(report.deltaFgPct).toFixed(1)}%`;
-  banner.innerHTML = `<strong>上周报告：${report.from} — ${report.to}</strong><br/>前台共 ${fmt(report.fg)}，活跃 ${fmt(report.act)}${trend}`;
+      : t(report.deltaFgPct >= 0 ? 'banner.up' : 'banner.down', {
+          pct: Math.abs(report.deltaFgPct).toFixed(1),
+        });
+  banner.innerHTML = `<strong>${t('banner.title', { from: report.from, to: report.to })}</strong><br/>${t('banner.body', {
+    fg: fmt(report.fg),
+    act: fmt(report.act),
+    trend,
+  })}`;
   banner.classList.remove('hidden');
 });
 
 (async function init() {
+  const settings = await window.api.settings();
+  state.settings = settings;
+  LANG = I18N.normalize(settings.lang);
+  applyStatic();
+  if (settings.version) $('#verText').textContent = t('side.version', { ver: settings.version });
+  $('#autoCheck').checked = settings.autoCheck !== false;
+
   const data = await window.api.day();
   renderDay(data);
   setInterval(() => {
     if (state.view === 'day') refresh();
   }, 15000);
 })();
-

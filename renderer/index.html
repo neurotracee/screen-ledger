@@ -17,22 +17,42 @@
           </svg>
         </div>
         <div>
-          <div class="brand-name">屏幕时间账本</div>
-          <div class="brand-sub">只记账，不上云</div>
+          <div class="brand-name" data-i18n="app.name">屏幕时间账本</div>
+          <div class="brand-sub" data-i18n="app.tagline">只记账，不上云</div>
         </div>
       </div>
 
       <nav class="nav">
-        <button class="nav-item active" data-view="day"><span>今天</span><em>24 小时</em></button>
-        <button class="nav-item" data-view="week"><span>本周</span><em>周一至今</em></button>
-        <button class="nav-item" data-view="history"><span>历史</span><em>每周对比</em></button>
+        <button class="nav-item active" data-view="day">
+          <span data-i18n="nav.today">今天</span><em data-i18n="nav.todaySub">24 小时</em>
+        </button>
+        <button class="nav-item" data-view="week">
+          <span data-i18n="nav.week">本周</span><em data-i18n="nav.weekSub">周一至今</em>
+        </button>
+        <button class="nav-item" data-view="history">
+          <span data-i18n="nav.history">历史</span><em data-i18n="nav.historySub">每周对比</em>
+        </button>
       </nav>
 
       <div class="side-foot">
-        <button id="openData" class="ghost">打开数据目录</button>
-        <p class="hint">每 5 秒记录一次前台窗口<br />空闲超过 15 秒不计入「活跃」</p>
-        <button id="openRepo" class="repo-link">开源仓库 · GPL-3.0</button>
-        <p class="hint tiny">指导作者：项目创作时为初中生<br />豆包工作任务 × DeepSeek-V4.1-Flash</p>
+        <div class="lang-seg" id="langSeg" role="group" aria-label="Language">
+          <button type="button" data-lang="zh" class="on">中文</button>
+          <button type="button" data-lang="en">English</button>
+        </div>
+        <button id="openData" class="ghost" data-i18n="side.openData">打开数据目录</button>
+        <p class="hint">
+          <span data-i18n="side.hint1">每 5 秒记录一次前台窗口</span><br />
+          <span data-i18n="side.hint2">空闲超过 15 秒不计入「活跃」</span>
+        </p>
+        <div class="upd-line">
+          <button id="checkUpdate" class="ghost small" data-i18n="side.check">检查更新</button>
+          <span class="ver" id="verText">v0.1.0</span>
+        </div>
+        <button id="openRepo" class="repo-link" data-i18n="side.repo">开源仓库 · GPL-3.0</button>
+        <p class="hint tiny">
+          <span data-i18n="side.credit1">指导作者：项目创作时为初中生</span><br />
+          <span data-i18n="side.credit2">豆包工作任务 × DeepSeek-V4.1-Flash</span>
+        </p>
       </div>
     </aside>
 
@@ -44,10 +64,10 @@
         </div>
         <div class="top-actions">
           <div class="seg" id="metricSeg">
-            <button class="active" data-metric="fg">前台口径</button>
-            <button data-metric="act">活跃输入</button>
+            <button class="active" data-metric="fg" data-i18n="metric.fg">前台口径</button>
+            <button data-metric="act" data-i18n="metric.act">活跃输入</button>
           </div>
-          <button id="refresh" class="ghost">刷新</button>
+          <button id="refresh" class="ghost" data-i18n="action.refresh">刷新</button>
         </div>
       </header>
 
@@ -59,8 +79,8 @@
         <div class="card-head">
           <h2 id="chartTitle">24 小时分布</h2>
           <div class="legend">
-            <span><i class="dot fg"></i>前台</span>
-            <span><i class="dot act"></i>活跃输入</span>
+            <span><i class="dot fg"></i><span data-i18n="legend.fg">前台</span></span>
+            <span><i class="dot act"></i><span data-i18n="legend.act">活跃输入</span></span>
           </div>
         </div>
         <div id="chart" class="chart"></div>
@@ -68,16 +88,16 @@
 
       <section class="card" id="recentCard">
         <div class="card-head">
-          <h2>最近 7 天</h2>
-          <span class="muted">外圈前台 · 内圈活跃，点一天看当天详情</span>
+          <h2 data-i18n="recent.title">最近 7 天</h2>
+          <span class="muted" data-i18n="recent.sub">外圈前台 · 内圈活跃，点一天看当天详情</span>
         </div>
         <div id="recent" class="weekstrip"></div>
       </section>
 
       <section class="card">
         <div class="card-head">
-          <h2 id="appsTitle">应用占用</h2>
-          <span class="muted" id="appsHint">点一行看历史</span>
+          <h2 id="appsTitle" data-i18n="apps.title">应用占用</h2>
+          <span class="muted" id="appsHint" data-i18n="apps.hint">点一行看历史</span>
         </div>
         <div class="apps-split">
           <div id="donut" class="donut-wrap"></div>
@@ -93,13 +113,34 @@
             <h3 id="drawerTitle">应用</h3>
             <p id="drawerSub" class="sub"></p>
           </div>
-          <button id="drawerClose" class="ghost">关闭</button>
+          <button id="drawerClose" class="ghost" data-i18n="drawer.close">关闭</button>
         </div>
         <div id="drawerBody"></div>
       </div>
     </div>
 
+    <div id="updateDlg" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="updTitle">检查更新</h3>
+          <button id="updClose" class="ghost" data-i18n="upd.close">关闭</button>
+        </div>
+        <p id="updLine" class="sub">—</p>
+        <div id="updNotes" class="upd-notes"></div>
+        <div class="modal-foot">
+          <label class="chk">
+            <input type="checkbox" id="autoCheck" />
+            <span data-i18n="upd.autoCheck">启动时自动检查更新</span>
+          </label>
+          <div class="modal-actions">
+            <button id="updSkip" class="ghost hidden" data-i18n="upd.skip">这个版本先不提醒</button>
+            <button id="updOpen" class="primary hidden" data-i18n="upd.download">打开下载页</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="i18n.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
-

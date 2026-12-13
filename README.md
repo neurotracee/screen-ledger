@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <sub>Windows 桌面 · 只统计前台窗口 · 前台与活跃两套口径 · 不联网、不上传</sub>
+  <sub>Windows 桌面 · 只统计前台窗口 · 中英双语 · 前台与活跃两套口径 · 不联网也能用</sub>
 </p>
 
 <h3 align="center">只记前台 · 双口径计时 · 全程离线</h3>
@@ -28,14 +28,16 @@
   <a href="https://github.com/neurotracee/screen-ledger"><img alt="平台 Windows 10 / 11" src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%20%7C%2011-2563EB?style=flat-square&labelColor=1E293B"></a>
   <a href="https://www.electronjs.org/"><img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-2563EB?style=flat-square&logo=electron&logoColor=white&labelColor=1E293B"></a>
   <a href="package.json"><img alt="Node 18+" src="https://img.shields.io/badge/Node-18%2B-2563EB?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1E293B"></a>
-  <a href="#隐私说明"><img alt="不联网 不上传" src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C-%E4%B8%8D%E8%81%94%E7%BD%91%20%C2%B7%20%E4%B8%8D%E4%B8%8A%E4%BC%A0-16A34A?style=flat-square&labelColor=1E293B"></a>
+  <a href="#隐私说明"><img alt="默认不联网 不上传" src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C-%E4%B8%8D%E8%81%94%E7%BD%91%E4%B9%9F%E8%83%BD%E7%94%A8%20%C2%B7%20%E4%B8%8D%E4%B8%8A%E4%BC%A0-16A34A?style=flat-square&labelColor=1E293B"></a>
 </p>
 
 ---
 
 Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补上它：开机就在后台守着，每 5 秒看一眼前台窗口是谁，把时间按应用记下来，给你一张自己的时间账。
 
-不联网、不上传、不需要账号、不读屏幕内容，数据全在本机，是一个个 JSON 文件，随时可以自己删。
+默认不联网：只有你点「检查更新」、或开着启动自动检查时，才读一次 GitHub 的公开版本号；不上传、不需要账号、不读屏幕内容。数据全在本机，是一个个 JSON 文件，随时可以自己删。
+
+**界面是中英双语**：侧栏左下角或托盘菜单随时切，日期、星期、时长写法都跟着换，默认跟随系统语言。
 
 **周报是自动的**：每周一弹一次上周（周一到周日，带具体年月日）的总时长，以及**相较前一周的涨跌百分比**；点进面板还能看每个应用各自的涨跌、最近 8 周的走势、单个应用近 14 天的曲线。
 
@@ -57,6 +59,13 @@ Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补
 <p align="center">周一至周日逐天对比，右侧两列是当天的小时数；顶部是本周总量与「较上周同期」的变化。</p>
 <p align="center">
   <img src="docs/screenshot-week.png" width="100%" alt="本周视图：七天横条对比、本周总时长与较上周变化">
+</p>
+<br>
+
+<h3 align="center">English：同一套面板，切一下就是英文</h3>
+<p align="center">文案、日期、星期、时长写法（小时/分 ↔ h/m）、对比标签全都跟着换；数字口径和图表一个像素都不变。侧栏左下角就是语言切换。</p>
+<p align="center">
+  <img src="docs/screenshot-week-en.png" width="100%" alt="英文界面：本周视图，左侧语言切换选中 English">
 </p>
 <br>
 
@@ -187,6 +196,29 @@ https://github.com/neurotracee/screen-ledger
 - **周报判定**：周一运行时生成上一周的周报（ISO 周编号，如 `2026-W49`），同一周只弹一次，记录在 `config.json` 的 `lastWeeklyReport`。
 - **聚合方式**：原始流水 `raw\YYYY-MM-DD.jsonl` 是唯一事实来源，`days\YYYY-MM-DD.json` 由它重建——所以程序重启、崩溃恢复都不会重复累加。
 
+## 双语界面
+
+- **两套完整文案，不是机翻占位**：简体中文 / English 各一份，界面里没有「只翻译了一半」的地方。
+- **切换入口**：侧栏左下角的 `中文 | English`；或托盘右键 →「界面语言」→ 跟随系统 / 简体中文 / English。
+- **默认跟随系统**：`config.json` 的 `lang` 存 `auto`（跟随系统）/ `zh` / `en`，看不懂系统语言时按中文处理。
+- **跟着换的不只是按钮**：日期（`12月13日 周日` ↔ `Sun, Dec 13`）、时长（`5 小时 53 分` ↔ `5 h 53 m`）、对比标签（`较昨日同期` ↔ `vs same time yesterday`）、应用名（微信 ↔ WeChat）、托盘菜单、系统通知、周报横幅，全都换。
+- **英文术语首次出现给中文释义**：这是同一位作者的写作习惯，文档里也一样。
+
+## 检查更新（唯一会联网的地方）
+
+入口在侧栏左下角「检查更新」，托盘菜单里也有一项。判定逻辑照搬同作者的 [PDF 隐私打码工具](https://github.com/neurotracee/pdf-privacy-masker) 的 `pdfmask_update.py`，换成 Node / Electron 实现，约定一条没少：
+
+- **只读公开版本号**：`api.github.com/repos/neurotracee/screen-ledger/releases`，不登录、不带 token、不上传任何本地内容。
+- **版本号四段比较**：`0.1.0` 自动补成 `0.1.0.0`，历史的三段写法照样能比。
+- **翻页取列表**：每页 20 条、最多 5 页。只取一页会在版本多了以后永远看不到最新版（PDF 工具真踩过这个坑）。
+- **按通道给轮次**：首选通道 3 轮、备用 2 轮；每轮先走系统代理（Electron `net`）、失败再直连（Node `https`），轮间暂停 0.5–1.2 秒，单通道预算 24 秒。
+- **限流不算断网**：HTTP 403 / 429 不重试，直接告诉你「接口限流」，同时给发布页链接。
+- **不放宽证书校验**：不做 `CERT_NONE` 这类降级，验证失败就如实报错——否则链路上有人做中间人，返回的 JSON 就能把下载地址换掉。
+- **下载地址白名单**：只认 `github.com`、`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`codeload.github.com`、`gitee.com`、`giteeusercontent.com`（含子域），其余一律不跳转。
+- **双通道就近取**：镜像到 Gitee 后把 `update.js` 里的 `GITEE_REPO` 填上即可；中文界面优先查 Gitee，下载也优先指回 Gitee——国内 GitHub 资产 CDN 基本下不动。
+- **失败也有话说**：没发过版本、没有本平台安装包、限流、连不上，四种情况分别提示，不会把界面卡在「正在检查…」。
+- **能关**：弹窗里有「启动时自动检查更新」（`config.json` 的 `autoCheck`）；点「这个版本先不提醒」会记下版本号（`updDismissed`），同一个版本不再打扰。
+
 ## 开机自启与保活
 
 三层，互相兜底：
@@ -204,7 +236,7 @@ https://github.com/neurotracee/screen-ledger
 ├─ raw\2026-12-13.jsonl    # 每 5 秒一行的原始流水
 ├─ days\2026-12-13.json    # 按天聚合的结果
 ├─ reports\2026-W50.json   # 每周一自动生成的周报
-└─ config.json             # 空闲阈值、是否开机自启、上次提醒的周
+└─ config.json             # 空闲阈值、界面语言、是否自动检查更新、上次提醒的周
 ```
 
 想清空重来，直接删掉 `data` 目录即可；想换位置，启动前设环境变量 `SCREENLEDGER_DATA`（开发时用它指向演示数据）。
@@ -229,7 +261,8 @@ https://github.com/neurotracee/screen-ledger
 
 ## 隐私说明
 
-- **不联网**：程序里没有任何网络请求，没有更新检查、没有统计埋点、没有广告 SDK、不需要登录。
+- **默认不联网**：平时没有任何网络请求，没有统计埋点、没有广告 SDK、不需要登录。只有两件事会访问 GitHub：你点「检查更新」，或开着「启动时自动检查更新」；两次都只读公开版本号，不带账号，也不上传本机数据。
+- **更新不在程序里下载**：查到的下载页只允许白名单域名，点开交给系统浏览器，程序自己不下载、不执行任何东西。
 - **不读内容**：只取进程名、窗口类名与空闲秒数，不截屏、不读剪贴板、不记录键击内容。
 - **不上传**：数据不出本机，全部写在 `%APPDATA%\screen-ledger\data`。
 - **可彻底删除**：删掉该目录即清零；注册表里只有那一条自启项。
@@ -287,6 +320,8 @@ GNU General Public License for more details.
 | 周报 | 无自动周报 | 每周一弹上周（周一到周日，带年月日）总时长 + 环比百分比 |
 | 应用图标 | 不抓系统图标 | 按 exe 反查系统图标并缓存，榜上是真图标 |
 | 保活 | 崩了要自己重启 | 开机自启 + 托盘常驻 + 看门狗三层兜底 |
+| 界面语言 | 只有英文 | 简体中文 / English 双语文案，跟随系统或手动切 |
+| 检查更新 | 自己去仓库翻 | 面板 / 托盘一键查，双通道 + 下载域名白名单（逻辑来自同作者的 PDF 工具） |
 | 存储 | 独立数据库文件 | 一天一个 JSON，能直接看、直接删 |
 | 许可 | MPL-2.0 | GPL-3.0，另附署名条款 |
 
@@ -295,13 +330,15 @@ GNU General Public License for more details.
 - **「碰过才算」的活跃口径。** 15 秒内有键鼠/触屏输入才算活跃，把「挂着窗口去吃饭」和「真的在用」分开，这是手机屏幕使用时间给不了的信息。
 - **周报不用自己记。** 周一自动弹，日期写死到「2026-12-07 — 2026-12-13」这种程度，涨跌直接给百分比。
 - **一层层钻得下去。** 本周七天横条 → 点某天看当天 24 小时 → 点某个应用看它近 14 天的曲线和每日涨跌。
-- **零依赖、零账号、零上传。** 不装数据库、不连网、不读屏幕内容，数据只在本机。
+- **双语不是贴一层皮。** 日期、星期、时长写法、对比标签、应用名、托盘菜单、系统通知全都跟着换，不是只把按钮标题翻一下。
+- **检查更新只读公开版本号。** 复用 PDF 隐私打码工具的容错与白名单：限流、断网、没发版都有明确说法，不会卡住界面，也不会把你送去陌生域名下载。
+- **零依赖、零账号、零上传。** 不装数据库、不读屏幕内容，数据只在本机；联网只发生在你主动查更新的时候。
 
 ---
 
 <a id="english"></a>
 
-# Screen Ledger# Screen Ledger
+# Screen Ledger
 
 **English** | [中文](#top-zh)
 
@@ -318,6 +355,10 @@ Windows never had the phone-style "screen time" panel. This project adds one: it
 
 **Foreground only.** Minimized windows, tray-only windows and windows covered by another window are never counted. **Two metrics, side by side:** total foreground time, and "active input" time that only accumulates when the mouse, trackpad, touchscreen or keyboard was touched within the last 15 seconds. Switching the toggle recomputes every share percentage.
 
+**Bilingual by design:** Chinese and English are both first-class; switch in the sidebar or the tray menu, and dates, weekday names, duration wording and labels all follow. Defaults to the system language.
+
+**Offline unless you ask:** the only network access is an update check, triggered by you or by the optional "check at launch" — it reads public version numbers only and never uploads anything.
+
 Every Monday it pops up one report for the previous Monday–Sunday with the exact dates, the total, and the week-over-week change. Drilling into any app shows its own day-by-day change over the last 14 days.
 
 ## Screenshots
@@ -326,8 +367,29 @@ Real renders taken from the running app; the data shown is a synthetic 12-day de
 
 - Today: `docs/screenshot-day.png`
 - This week: `docs/screenshot-week.png`
+- This week, English UI: `docs/screenshot-week-en.png`
 - History: `docs/screenshot-history.png`
 - Weekly banner: `docs/screenshot-weekly.png`
+
+## Bilingual interface
+
+Chinese and English each have a full string table — no half-translated corners. Switch from the `中文 | English` control in the sidebar, or tray menu → Language → Follow system / 简体中文 / English. The choice is stored as `lang` in `config.json` (`auto` / `zh` / `en`), and `auto` falls back to Chinese when the system language cannot be read.
+
+What changes with the language: dates (`12月13日 周日` ↔ `Sun, Dec 13`), durations (`5 小时 53 分` ↔ `5 h 53 m`), comparison labels (`较昨日同期` ↔ `vs same time yesterday`), app names (微信 ↔ WeChat), the tray menu, system notifications and the weekly banner.
+
+## Update check (the only network access)
+
+Available from the sidebar button and the tray menu. The logic is ported from the same author's [PDF Privacy Masker](https://github.com/neurotracee/pdf-privacy-masker) (`pdfmask_update.py`), rewritten for Node/Electron:
+
+- Reads public release metadata only (`api.github.com/repos/neurotracee/screen-ledger/releases`); no login, no token, nothing local is uploaded.
+- Compares four-segment versions (`0.1.0` becomes `0.1.0.0`), so older three-segment tags still compare correctly.
+- Pages through the release list (20 per page, up to 5 pages) — one page silently hides the newest versions once a repo has many releases.
+- Three rounds on the preferred channel, two on the fallback; each round tries the system proxy (Electron `net`) then a direct connection (Node `https`), with a short pause between rounds and a 24 s budget per channel.
+- HTTP 403/429 is treated as rate limiting, not as "offline": no retry, an explicit message, plus a link to the releases page.
+- No relaxed certificate checking — no `CERT_NONE` fallback. Download URLs must stay inside an allow-list (`github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `codeload.github.com`, `gitee.com`, `giteeusercontent.com`, subdomains included).
+- Optional Gitee mirror: fill `GITEE_REPO` in `update.js` and Chinese builds prefer Gitee for both lookup and download, because GitHub's asset CDN is often unreachable from mainland China.
+- Four honest failure states: nothing published, no Windows build, rate limited, unreachable. The UI never hangs on "checking…".
+- Can be turned off: "check at launch" lives in the dialog (`autoCheck`), and "skip this version" records `updDismissed` so the same version stops nagging.
 
 ## Download & install
 
@@ -378,7 +440,7 @@ Foreground time accrues whenever a window holds focus. Active time accrues only 
 
 ## Privacy
 
-No network access at all: no update check, no telemetry, no ads, no account. Data stays local; deleting the data folder erases everything.
+No network access in normal use: no telemetry, no ads, no account. The only outbound request is the update check — you press the button, or leave "check at launch" on — and it reads public version numbers only. Downloads open in your own browser, restricted to allow-listed domains; the app never downloads or runs anything itself. Data stays local; deleting the data folder erases everything.
 
 ## License
 
@@ -396,10 +458,12 @@ The idea borrows from [ActivityWatch](https://github.com/ActivityWatch/activityw
 | Weekly report | none built in | pops up every Monday for last Mon–Sun with dates and week-over-week percentage |
 | App icons | not resolved | resolved from the exe and cached, real icons in the ranking |
 | Keep-alive | restart it yourself | autostart + tray + watchdog |
+| Interface language | English only | full Chinese / English strings, follows the system or switched by hand |
+| Update check | browse the repo yourself | one click in the panel or tray, two channels plus a download-domain allow-list (ported from the same author's PDF tool) |
 | Storage | a database | one JSON per day, readable and deletable |
 | License | MPL-2.0 | GPL-3.0 with attribution terms |
 
-Highlights worth calling out: the "touched means active" metric (15 s threshold) separates leaving a window open from actually using it; the Monday report needs no manual bookkeeping; you can drill from this week → one day → one app's 14-day curve; and there is no account, no network, no upload.
+Highlights worth calling out: the "touched means active" metric (15 s threshold) separates leaving a window open from actually using it; the Monday report needs no manual bookkeeping; you can drill from this week → one day → one app's 14-day curve; the bilingual layer is not skin-deep (dates, durations, labels and notifications all translate); the update check reuses the PDF tool's retry, rate-limit and domain-allow-list design, so it fails loudly instead of silently or dangerously; and there is no account and no upload.
 
 ## Maintenance & feedback
 

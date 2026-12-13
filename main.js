@@ -2,21 +2,20 @@ const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, shell, nativeImag
 const path = require('node:path');
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
+const { t, normalize: normalizeLang, fromLocale } = require('./renderer/i18n');
+const updater = require('./update');
 
 const SAMPLE_SECONDS = 5;
 const ACTIVE_IDLE_SECONDS = 15; // "碰了鼠标/键盘/触屏" 的判定：空闲小于 15 秒
 const LAUNCH_HIDDEN = process.argv.includes('--hidden'); // 开机自启时静默进托盘
 const SHOT_MODE = process.argv.includes('--screenshot'); // 截图自检：窗口始终不显示，后台渲染后抓图
+const LANG_ARG = (process.argv.find((a) => a.startsWith('--lang=')) || '').split('=')[1] || '';
+
+const APP_VERSION = app.getVersion();
+updater.setVersionForUA(APP_VERSION);
 
 // 署名与仓库地址：ADDITIONAL-TERMS 要求「让使用者看得见」，所以托盘菜单与面板页脚都放一份
 const REPO_URL = 'https://github.com/neurotracee/screen-ledger';
-const ABOUT_LINES = [
-  '屏幕时间账本 · Screen Ledger',
-  '指导作者：项目创作时为初中生',
-  '由 豆包工作任务 × DeepSeek-V4.1-Flash 开发',
-  '（DeepSeek-V4.1-Flash 为豆包平台官方支持的第三方模型，非豆包自研）',
-  `开源协议：GPL-3.0  ${REPO_URL}`,
-];
 
 try {
   app.setAppUserModelId('com.neurotracee.screenledger');
@@ -37,13 +36,44 @@ for (const dir of [DATA_DIR, RAW_DIR, DAY_DIR, REPORT_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
-let config = { lastWeeklyReport: null, idleThreshold: ACTIVE_IDLE_SECONDS };
+let config = {
+  lastWeeklyReport: null,
+  idleThreshold: ACTIVE_IDLE_SECONDS,
+  lang: 'auto',        // auto = 跟随系统；也可以固定 'zh' / 'en'
+  autoCheck: true,     // 启动时静默查一次更新（关掉就纯手动）
+  updateSource: 'auto', // auto / github / gitee（未镜像到 Gitee 时只有 GitHub）
+  updDismissed: '',    // 「这个版本先不提醒」记下的版本号
+};
 try {
   Object.assign(config, JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')));
 } catch {
   /* first run */
 }
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf8');
+
+/* ------------------------------------------------------------------ 语言 */
+
+// 解析后的界面语言：截图自检可用 --lang=en 强制英文
+function uiLang() {
+  if (LANG_ARG) return normalizeLang(LANG_ARG);
+  if (config.lang && config.lang !== 'auto') return normalizeLang(config.lang);
+  try {
+    return fromLocale(app.getLocale());
+  } catch {
+    return 'zh';
+  }
+}
+const L = (key, vars) => t(uiLang(), key, vars);
+
+function aboutLines() {
+  return [
+    L('about.title'),
+    L('about.author'),
+    L('about.agent'),
+    L('about.agentNote'),
+    L('about.license', { repo: REPO_URL }),
+  ];
+}
 
 /* --------------------------------------------------------------- 开机自启 */
 
@@ -192,8 +222,8 @@ const fmt = (sec) => {
   const totalMin = Math.round(Math.max(0, sec) / 60);  // 先折成分钟再拆，避免出现 60 分
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  if (h === 0) return `${m} 分钟`;
-  return `${h} 小时 ${pad(m)} 分`;
+  if (h === 0) return L('dur.min', { n: m });
+  return L('dur.hm', { h, m: pad(m) });
 };
 
 function pct(current, previous) {
@@ -277,7 +307,8 @@ function dayReport(key) {
     deltaFgSec: prev.fg ? today.fg - prev.fg : null,
     hours,
     apps: appRows(today, prev),
-    compareLabel: isToday ? '较昨日同期' : `较 ${prevKey}`,
+    // 对比说明交给界面按当前语言拼，主进程只给事实，避免切语言后残留旧文案
+    compare: isToday ? { kind: 'yesterday' } : { kind: 'date', date: prevKey },
   };
 }
 
@@ -306,7 +337,7 @@ function weekReport(offset = 0) {
     deltaActPct: pct(cur.act, prev.act),
     deltaFgSec: prev.fg ? cur.fg - prev.fg : null,
     apps: appRows(cur, prev),
-    compareLabel: '较上周同期',
+    compare: { kind: 'lastWeek' },
   };
 }
 
@@ -369,9 +400,16 @@ function checkWeeklyReport(force = false) {
   const trend =
     report.deltaFgPct === null
       ? ''
-      : `，较前一周${report.deltaFgPct >= 0 ? '上升' : '下降'} ${Math.abs(report.deltaFgPct).toFixed(1)}%`;
-  const title = '上周屏幕时间报告已生成';
-  const body = `${report.from} 至 ${report.to}：前台共 ${fmt(report.fg)}${trend}`;
+      : L(report.deltaFgPct >= 0 ? 'banner.up' : 'banner.down', {
+          pct: Math.abs(report.deltaFgPct).toFixed(1),
+        });
+  const title = L('notify.weeklyTitle');
+  const body = L('notify.weeklyBody', {
+    from: report.from,
+    to: report.to,
+    fg: fmt(report.fg),
+    trend,
+  });
 
   try {
     if (Notification.isSupported()) new Notification({ title, body }).show();
@@ -420,7 +458,7 @@ function createWindow() {
     paintWhenInitiallyHidden: true,
     backgroundColor: '#0f1117',
     autoHideMenuBar: true,
-    title: '屏幕时间账本',
+    title: L('app.title'),
     icon: path.join(__dirname, 'assets', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
@@ -458,22 +496,53 @@ function createTray() {
   let image = nativeImage.createFromPath(iconPath);
   if (image.isEmpty()) image = nativeImage.createEmpty();
   tray = new Tray(image.resize({ width: 16, height: 16 }));
-  tray.setToolTip('屏幕时间账本');
+  tray.setToolTip(L('app.name'));
+  applyTrayMenu();
+  tray.on('click', () => (mainWindow.isVisible() ? mainWindow.hide() : mainWindow.show()));
+}
+
+// 语言切换后整份菜单要重建，否则托盘还停在旧语言
+function applyTrayMenu() {
+  if (!tray) return;
+  tray.setToolTip(L('app.name'));
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: '打开面板', click: () => mainWindow?.show() },
+      { label: L('tray.open'), click: () => mainWindow?.show() },
       {
-        label: '开机自动启动',
+        label: L('tray.autostart'),
         type: 'checkbox',
         checked: config.autostart !== false,
         click: (item) => setAutostart(item.checked),
       },
-      { label: '数据目录', click: () => shell.openPath(DATA_DIR) },
+      { label: L('tray.data'), click: () => shell.openPath(DATA_DIR) },
       {
-        label: '关于 · 开源仓库',
+        label: L('tray.lang'),
+        submenu: [
+          {
+            label: '跟随系统 / Follow system',
+            type: 'radio',
+            checked: !config.lang || config.lang === 'auto',
+            click: () => setLang('auto'),
+          },
+          { label: '简体中文', type: 'radio', checked: config.lang === 'zh', click: () => setLang('zh') },
+          { label: 'English', type: 'radio', checked: config.lang === 'en', click: () => setLang('en') },
+        ],
+      },
+      {
+        label: L('tray.check'),
+        click: async () => {
+          const res = await runUpdateCheck();
+          if (mainWindow) {
+            mainWindow.show();
+            mainWindow.webContents.send('update-result', res);
+          }
+        },
+      },
+      {
+        label: L('tray.about'),
         click: () => {
           try {
-            new Notification({ title: '屏幕时间账本', body: ABOUT_LINES.join('\n') }).show();
+            new Notification({ title: L('app.name'), body: aboutLines().join('\n') }).show();
           } catch {
             /* 无 AppUserModelID 的环境忽略气泡 */
           }
@@ -482,7 +551,7 @@ function createTray() {
       },
       { type: 'separator' },
       {
-        label: '退出',
+        label: L('tray.quit'),
         click: () => {
           quitting = true;
           app.quit();
@@ -490,7 +559,57 @@ function createTray() {
       },
     ]),
   );
-  tray.on('click', () => (mainWindow.isVisible() ? mainWindow.hide() : mainWindow.show()));
+}
+
+/* ------------------------------------------------------------------ 检查更新 */
+
+let updateInFlight = null;
+
+function runUpdateCheck() {
+  if (updateInFlight) return updateInFlight;
+  updateInFlight = updater
+    .checkUpdate({ current: APP_VERSION, lang: uiLang(), source: config.updateSource })
+    .catch((e) => ({
+      ok: false,
+      current: APP_VERSION,
+      error: 'unreachable',
+      detail: String(e && e.message ? e.message : e),
+      releasesUrl: updater.GITHUB_PAGE,
+      url: updater.GITHUB_PAGE,
+    }))
+    .finally(() => {
+      updateInFlight = null;
+    });
+  return updateInFlight;
+}
+
+// 启动时静默查一次：有更新才出声；用户点过「这个版本先不提醒」就不再提
+async function autoCheckUpdate() {
+  if (config.autoCheck === false) return;
+  const res = await runUpdateCheck();
+  if (!res.ok || !res.hasUpdate || res.latest === config.updDismissed) return;
+  try {
+    if (Notification.isSupported()) {
+      new Notification({
+        title: L('notify.updateTitle', { ver: res.latest }),
+        body: L('notify.updateBody', { cur: APP_VERSION }),
+      }).show();
+    }
+  } catch {
+    /* 静默降级：面板里仍能看到结果 */
+  }
+  if (mainWindow) mainWindow.webContents.send('update-result', res);
+}
+
+function setLang(lang) {
+  config.lang = lang === 'zh' || lang === 'en' ? lang : 'auto';
+  saveConfig();
+  applyTrayMenu();
+  // 回给渲染进程的是「刚选定的语言」，不是 uiLang()——截图自检时会用 --lang 强制语言，
+  // 那种情况下 uiLang() 会把人刚点的选择顶回去。
+  const effective = config.lang === 'auto' ? uiLang() : normalizeLang(config.lang);
+  if (mainWindow) mainWindow.webContents.send('lang-changed', effective);
+  return effective;
 }
 
 /* ------------------------------------------------------------------ 应用图标 */
@@ -577,7 +696,37 @@ ipcMain.handle('settings', () => ({
   dataDir: DATA_DIR,
   sampleSeconds: SAMPLE_SECONDS,
   autostart: config.autostart !== false,
+  lang: uiLang(),
+  langPref: config.lang || 'auto',
+  version: APP_VERSION,
+  repo: REPO_URL,
+  autoCheck: config.autoCheck !== false,
+  updateSource: config.updateSource || 'auto',
+  updateChannel: updater.resolveSource(config.updateSource, uiLang()),
 }));
+
+ipcMain.handle('set-lang', (_e, lang) => setLang(lang));
+
+ipcMain.handle('check-update', () => runUpdateCheck());
+
+ipcMain.handle('set-auto-check', (_e, on) => {
+  config.autoCheck = !!on;
+  saveConfig();
+  return config.autoCheck;
+});
+
+ipcMain.handle('skip-version', (_e, ver) => {
+  config.updDismissed = String(ver || '');
+  saveConfig();
+  return config.updDismissed;
+});
+
+// 只允许打开白名单域名下的 https 链接：更新结果来自网络，不能直接当命令用
+ipcMain.handle('open-url', (_e, url) => {
+  if (!updater.allowedDownload(url)) return false;
+  shell.openExternal(url);
+  return true;
+});
 ipcMain.handle('recent', (_e, days) => {
   const n = Math.max(1, Math.min(31, days || 7));
   const out = [];
@@ -599,11 +748,13 @@ ipcMain.handle('app-icons', async (_e, procs) => {
   return out;
 });
 
-ipcMain.handle('open-data', () => shell.openPath(DATA_DIR));ipcMain.handle('open-repo', () => shell.openExternal(REPO_URL));
+ipcMain.handle('open-data', () => shell.openPath(DATA_DIR));
+ipcMain.handle('open-repo', () => shell.openExternal(REPO_URL));
 ipcMain.handle('about', () => ({
-  name: '屏幕时间账本',
+  name: L('app.name'),
+  version: APP_VERSION,
   repo: REPO_URL,
-  lines: ABOUT_LINES,
+  lines: aboutLines(),
 }));
 ipcMain.handle('refresh', () => {
   ingestRaw();
@@ -644,6 +795,35 @@ app.whenReady().then(() => {
           );
           await new Promise((r) => setTimeout(r, 3000));
         }
+        // 只为截图演示更新弹窗，不联网
+        if (process.argv.includes('--shot-lang-switch')) {
+          await mainWindow.webContents.executeJavaScript(
+            `document.querySelector('#langSeg button[data-lang="en"]').click()`,
+          );
+          await new Promise((r) => setTimeout(r, 2500));
+        }
+        if (process.argv.includes('--shot-update')) {
+          const demo = {
+            ok: true,
+            current: APP_VERSION,
+            latest: uiLang() === 'en' ? '0.2.0' : '0.2.0',
+            hasUpdate: true,
+            channel: 'GitHub',
+            strong: false,
+            url: updater.GITHUB_PAGE,
+            releasesUrl: updater.GITHUB_PAGE,
+            notes:
+              uiLang() === 'en'
+                ? ['Bilingual interface: Chinese and English, switch anytime in the sidebar or tray',
+                   'Check for updates via GitHub releases, with download links kept inside the whitelist',
+                   'Fixes the carry bug that could show “40 h 60 m”']
+                : ['界面支持中英文双语，侧栏与托盘都能随时切换',
+                   '新增检查更新：只读 GitHub 公开版本号，下载地址限定白名单域名',
+                   '修掉可能显示「40 小时 60 分」的进位问题'],
+          };
+          await mainWindow.webContents.executeJavaScript(`renderUpdate(${JSON.stringify(demo)})`);
+          await new Promise((r) => setTimeout(r, 600));
+        }
         const image = await mainWindow.webContents.capturePage();
         fs.writeFileSync(path.join(__dirname, `shot-${view}.png`), image.toPNG());
       } catch (err) {
@@ -662,6 +842,9 @@ app.whenReady().then(() => {
   }, SAMPLE_SECONDS * 1000);
   setInterval(checkWeeklyReport, 30 * 60 * 1000);
   setTimeout(() => checkWeeklyReport(process.argv.includes('--weekly-now')), 2500);
+
+  // 启动 6 秒后静默查一次更新：截图自检不联网，免得渲染结果被弹窗干扰
+  if (!SHOT_MODE) setTimeout(autoCheckUpdate, 6000);
 });
 
 app.on('window-all-closed', () => {
@@ -673,6 +856,7 @@ app.on('before-quit', () => {
   flushDay();
   sidecar?.kill();
 });
+
 
 
 
