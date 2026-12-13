@@ -219,6 +219,11 @@ https://github.com/neurotracee/screen-ledger
 - **失败也有话说**：没发过版本、没有本平台安装包、限流、连不上，四种情况分别提示，不会把界面卡在「正在检查…」。
 - **能关**：弹窗里有「启动时自动检查更新」（`config.json` 的 `autoCheck`）；点「这个版本先不提醒」会记下版本号（`updDismissed`），同一个版本不再打扰。
 
+<p align="center">
+  <img src="docs/screenshot-update.png" width="100%" alt="检查更新弹窗：发现新版本、当前版本、来源、更新内容清单与下载按钮">
+</p>
+<p align="center"><sub>查到新版本时的样子（演示数据，版本号是假的）。「启动时自动检查更新」可以随时关掉。</sub></p>
+
 ## 开机自启与保活
 
 三层，互相兜底：
