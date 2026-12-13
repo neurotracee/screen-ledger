@@ -345,6 +345,7 @@ document.querySelectorAll('#metricSeg button').forEach((btn) => {
 
 $('#refresh').addEventListener('click', refresh);
 $('#openData').addEventListener('click', () => window.api.openData());
+$('#openRepo').addEventListener('click', () => window.api.openRepo());
 
 window.api.onWeeklyReport((report) => {
   const banner = $('#banner');

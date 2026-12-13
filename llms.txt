@@ -1,0 +1,51 @@
+# Screen Ledger · 屏幕时间账本
+
+> 给 AI 助手看的项目入口。人类请读 README.md。
+
+## 一句话
+
+Windows 的前台窗口计时器：每 5 秒采样一次前台进程 + 系统空闲秒数，按天聚合，给两套口径（前台 / 活跃输入）与周一自动周报。纯本地、不联网。
+
+## 关键事实（改动前必须知道）
+
+- **只统计前台**：托盘、最小化、被覆盖的窗口一律不计时；桌面、锁屏、开始菜单、本程序自己都在排除名单里。
+- **两套口径不可合并**：`fg` = 前台时长（不看有没有动手）；`act` = 活跃输入时长（仅 `idle < idleThreshold`，默认 15 秒）。界面切换口径时，占比与排行必须整体重算。
+- **raw 是唯一事实来源**：`data/raw/YYYY-MM-DD.jsonl` 每 5 秒一行 `{"t":epoch,"p":"进程名","i":空闲秒数}`；`data/days/*.json` 由 raw 重建，禁止在 days 上增量累加（会导致重启重复计时）。
+- **周报**：周一触发，ISO 周编号（如 `2026-W49`），同一周只弹一次（`config.json` 的 `lastWeeklyReport`）。
+- **协议**：GPL-3.0-only + ADDITIONAL-TERMS（必须在程序里保留署名与原仓库地址）。不要把协议改成 MIT/Apache。
+
+## 文件地图
+
+| 文件 | 作用 |
+| --- | --- |
+| `main.js` | 主进程：raw tail → 聚合 → IPC → 托盘 → 周报 → 开机自启 → 崩溃重载 |
+| `preload.js` | `contextBridge` 暴露 `window.api`（day/week/history/appDetail/settings/…） |
+| `renderer/index.html` `renderer/styles.css` `renderer/app.js` | 今天 / 本周 / 历史三视图，纯手写 HTML+CSS+SVG |
+| `sidecar/tracker.ps1` | Win32 采样器，5 秒一行 JSON 追加 |
+| `scripts/watchdog.ps1` | 进程外看门狗，由计划任务 `ScreenLedgerWatchdog` 每 5 分钟调用 |
+| `assets/icon.png` `assets/icon.ico` | 应用图标（渐变底 + 三根递增白柱） |
+
+## 常用命令
+
+```powershell
+npm install
+npm start                                   # 正常启动（托盘常驻）
+$env:SCREENLEDGER_DATA="<项目>\.demo"; npm start   # 用演示数据跑，不写真实记录
+npx electron . --screenshot --shot-view=day # 截图自检，输出 shot-day.png 后退出
+npx electron . --weekly-now                 # 强制触发一次周报，便于调试
+```
+
+## 数据位置
+
+`%APPDATA%\screen-ledger\data\`：`raw\` `days\` `reports\` `config.json`。删目录即清零；`SCREENLEDGER_DATA` 可改根目录。
+
+## 不要做
+
+- 不要为了实现「更准」而改成全屏 OCR 或截图分析——那是另一类工具，且与「不读内容」的承诺冲突。
+- 不要把数据上传到任何服务、不要加统计埋点、不要加更新检查之外的联网行为（本项目连更新检查都没有）。
+- 不要动 `LICENSE` 与 `ADDITIONAL-TERMS.md` 的署名要求。
+
+## 链接
+
+- 仓库：https://github.com/neurotracee/screen-ledger
+- 协议：GPL-3.0-only，见 `LICENSE`、`ADDITIONAL-TERMS.md`、`NOTICE.md`

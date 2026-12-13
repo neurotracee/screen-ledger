@@ -1,102 +1,363 @@
-# 屏幕时间账本 · Screen Ledger
+<a id="top-zh"></a>
 
-Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补上它：开机就在后台守着，只记录**当前挂在前台的那个窗口**，给你一张自己的时间账，数据全部留在本机。
+<p align="center">
+  <b>简体中文</b> · <a href="#english">English</a>
+</p>
 
-![今日面板](docs/screenshot-day.png)
+<p align="center">
+  <sub>仓库创建：GitHub 2026/12/13</sub>
+</p>
 
-## 两种口径，一张表看完
+<p align="center">
+  <img src="docs/screenshot-day.png" width="100%" alt="屏幕时间账本：今日面板，双口径 KPI、24 小时分布与应用占用榜">
+</p>
 
-| 口径 | 怎么算 | 回答什么问题 |
-| --- | --- | --- |
-| **前台时长** | 窗口处于前台就计时，不管你有没有动手 | 这个应用今天占了我多少时间 |
-| **活跃输入时长** | 只有最近 15 秒内碰过鼠标 / 触控板 / 触屏 / 键盘才计时 | 真正在用它的时候有多久 |
+<h3 align="center">只记前台 · 双口径计时 · 全程离线</h3>
 
-切到右上角的「活跃输入」，应用排行榜会立刻按活跃口径重算占比——同一批应用，两套百分比。
+<p align="center">
+  <b>核心口径：只算挂在前台的那个窗口。</b> 最小化的、缩到托盘的、被别的窗口盖住的，一律不计时——这跟手机上「屏幕使用时间」的算法是一回事，只是搬到了 Windows。<br>
+  <b>两种数字并排看。</b> 前台时长告诉你「挂着多久」，活跃输入时长告诉你「真正在碰它多久」；两套百分比、两套排行，同一张表里切换。
+</p>
 
-## 做了什么
+<p align="center">
+  <a href="LICENSE"><img alt="许可证 GPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL--3.0-2563EB?style=flat-square&labelColor=1E293B"></a>
+  <a href="https://github.com/neurotracee/screen-ledger"><img alt="平台 Windows 10 / 11" src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%20%7C%2011-2563EB?style=flat-square&labelColor=1E293B"></a>
+  <a href="https://www.electronjs.org/"><img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-2563EB?style=flat-square&logo=electron&logoColor=white&labelColor=1E293B"></a>
+  <a href="package.json"><img alt="Node 18+" src="https://img.shields.io/badge/Node-18%2B-2563EB?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1E293B"></a>
+  <a href="#隐私说明"><img alt="不联网 不上传" src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C-%E4%B8%8D%E8%81%94%E7%BD%91%20%C2%B7%20%E4%B8%8D%E4%B8%8A%E4%BC%A0-16A34A?style=flat-square&labelColor=1E293B"></a>
+</p>
 
-- **只算前台**：最小化的、缩到托盘的、被别的窗口盖住的，一律不计时；自己的窗口、锁屏、桌面也不算
-- **24 小时分布**：每小时的柱子外圈是前台、内圈是活跃，一眼看出挂机和真用各占多少
-- **周报**：每周一自动弹提醒，给出上周一至上周日的明确日期、总时长，以及**相较前一周的涨跌百分比**
-- **应用明细**：点任意一行，看这个应用近 14 天每天用了多久、比前一天涨跌多少
-- **历史周表**：按周汇总，点一周就跳到那一周的应用排行
-- **开机自启 + 常驻**：登录 Windows 后静默进托盘（不弹窗、不抢焦点），关窗口不退出
-- **保活**：渲染进程崩了自动重载；主程序被误关或被任务管理器结束后，看门狗计划任务最迟 5 分钟内静默拉起
-- **纯本地**：不需要账号、不联网、不上传，数据是一个个 JSON 文件，随时可以自己删
+---
 
-![本周面板](docs/screenshot-week.png)
+Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补上它：开机就在后台守着，每 5 秒看一眼前台窗口是谁，把时间按应用记下来，给你一张自己的时间账。
 
-## 跑起来
+不联网、不上传、不需要账号、不读屏幕内容，数据全在本机，是一个个 JSON 文件，随时可以自己删。
+
+**周报是自动的**：每周一弹一次上周（周一到周日，带具体年月日）的总时长，以及**相较前一周的涨跌百分比**；点进面板还能看每个应用各自的涨跌、最近 8 周的走势、单个应用近 14 天的曲线。
+
+---
+
+## 界面
+
+截图取自程序真实渲染，屏幕里的像素没有改动。图中数据为演示用的合成样本（12 天），不是作者的真实使用记录。
+
+<br>
+<h3 align="center">今天：两套 KPI，一张 24 小时图</h3>
+<p align="center">外圈是前台时长、内圈是活跃输入；右上角一键切换口径，应用榜立刻按新口径重算占比与涨跌。</p>
+<p align="center">
+  <img src="docs/screenshot-day.png" width="100%" alt="今天视图：前台/活跃双 KPI、24 小时嵌套柱状图、应用占用榜">
+</p>
+<br>
+
+<h3 align="center">本周：每天一条，涨跌写在脸上</h3>
+<p align="center">周一至周日逐天对比，右侧两列是当天的小时数；顶部是本周总量与「较上周同期」的变化。</p>
+<p align="center">
+  <img src="docs/screenshot-week.png" width="100%" alt="本周视图：七天横条对比、本周总时长与较上周变化">
+</p>
+<br>
+
+<h3 align="center">历史：一周一行，点开就钻进去</h3>
+<p align="center">按周汇总最近 8 周，带环比百分比；点任意一行跳到那一周的应用排行。</p>
+<p align="center">
+  <img src="docs/screenshot-history.png" width="100%" alt="历史视图：按周汇总的列表与环比百分比">
+</p>
+<br>
+
+<h3 align="center">周报：周一自己弹出来</h3>
+<p align="center">写明「上周报告：2026-11-30 — 2026-12-06」，给出总时长与环比；点一下进面板看明细。同一周只提醒一次。</p>
+<p align="center">
+  <img src="docs/screenshot-weekly.png" width="100%" alt="周报横幅：上周起止日期、总时长与环比百分比">
+</p>
+
+---
+
+## 下载与安装
+
+**当前状态：还没打包成安装包，先从源码跑。** 这是刻意的——开机自启、看门狗这些刚落地，先在自己的机器上跑稳，再谈发版。
 
 需要 Node.js 18+（开发时用的是 v22）。
 
 ```powershell
+git clone https://github.com/neurotracee/screen-ledger.git
+cd screen-ledger
 npm install
 npm start
 ```
 
-打包成免安装 exe（可选）：
+跑起来之后，建议把下面两件事做完（不做也能用，只是重启后不自动开）：
+
+1. **开机自启**：托盘右键 →「开机自动启动」，勾上即可（写的是 `HKCU\...\Run`，带 `--hidden`）。
+2. **看门狗**：每 5 分钟检查一次，程序不在就静默拉起。
+
+```powershell
+schtasks /Create /F /TN ScreenLedgerWatchdog /SC MINUTE /MO 5 ^
+  /TR "pwsh -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"<项目路径>\scripts\watchdog.ps1\""
+```
+
+打包成免安装 exe（可选，发布流程还没验证过）：
 
 ```powershell
 npm install --save-dev electron-builder
 npx electron-builder --win portable
 ```
 
-> 打包后请把 `scripts/watchdog.ps1` 里的 `node_modules\electron\dist\electron.exe` 改成你的 exe 路径，否则看门狗找不到程序。
+> 打包后记得把 `scripts/watchdog.ps1` 里的 `node_modules\electron\dist\electron.exe` 换成你的 exe 路径，否则看门狗找不到程序。
 
-## 开机自启与保活是怎么做的
+## 这个项目是谁做的
+
+- **指导作者：项目创作时为初中生。** 需求、口径定义、验收测试全部由本人完成——包括「托盘里的不算」「碰了键鼠才算活跃」这两条关键口径。
+- **开发：豆包工作任务 × DeepSeek-V4.1-Flash。** 在指导作者的指令与反复验收下实现代码。
+- **模型说明**：这条任务链上实际驱动的是 **DeepSeek-V4.1-Flash**——**豆包平台官方支持的第三方模型，不是豆包自研模型**。写清楚这一点，是因为「豆包做的」容易被误读成「豆包自家模型做的」。
+- **开源协议：GNU GPL-3.0（GPL-3.0-only）。** 详见 [LICENSE](LICENSE)，另附 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)。
+- **来源说明**：本项目为**独立实现**，没有复制任何第三方项目的代码。思路参考了 [ActivityWatch](https://github.com/ActivityWatch/activitywatch)（AFK 判定与时间线的做法）与 Backglance（日/周统计的呈现方式），见 [NOTICE.md](NOTICE.md)。
+- **维护方式**：个人业余时间维护，代码全部公开，欢迎任何人 fork 自行改进，不必询问。具体节奏与反馈渠道见文末「[维护节奏与反馈](#维护节奏与反馈)」。
+
+## 关于署名（二次开发或商用前请先看这一段）
+
+本项目**允许商用，也允许二次开发**，不需要付钱、不需要申请、不需要等作者批准
+（作者大约一两个月查看一次项目，回复可能很慢）。
+
+但下面**三条是硬要求**，属于 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) 中
+依据 GPL-3.0 第 7 条 (b) 项声明的附加条款，删掉任何一条都不合规：
+
+### ① 保留作者署名
+
+继续注明这两句，原文保留，不要替换成别人的名字：
+
+```
+指导作者：项目创作时为初中生
+由 豆包工作任务 × DeepSeek-V4.1-Flash 开发
+
+说明：DeepSeek-V4.1-Flash 是豆包平台官方支持的第三方模型，不是豆包自研模型。
+```
+
+依据 GPL-3.0 第 5 条（保留版权声明）；第 7 条 (b) 项明确允许版权方要求保留作者署名。
+
+### ② 在程序里标注原项目地址
+
+```
+https://github.com/neurotracee/screen-ledger
+```
+
+**必须让使用者看得见**——托盘右键菜单、面板页脚、关于页，任选一处即可。
+只写在 `LICENSE` 文件或源码注释里**不算数**，因为使用者正常操作时看不到。
+
+本项目的做法（可以直接照搬）：
+
+| 位置 | 内容 |
+| --- | --- |
+| 面板左下角页脚 | 仓库地址一行，点了用系统浏览器打开 |
+| 托盘右键菜单 | 「关于 / 开源仓库」入口 |
+
+### ③ 改过的版本必须说明改过
+
+只要你不是拿原版原样分发，就在程序里显著注明：
+
+> 本程序基于 https://github.com/neurotracee/screen-ledger 修改，非原作者发布。
+
+这一条是为了不让人误以为改动后的版本出自原作者——尤其是你的版本有 bug、
+口径算错了、或者开始收费的时候。
+
+### 除此之外，GPL-3.0 本身还要求
+
+- **一并开放源代码**：分发 exe 时提供可构建出该产物的完整源码（第 4–6 条）。
+- **保留修改记录**：改了哪些文件、什么时候改的，随分发一起说明（第 5 条 (a)）。
+- **不要加更严的限制**：不能改成「禁止商用」「禁止修改」，那与 GPL-3.0 冲突，写了也不生效。
+
+## 它读什么、不读什么
+
+| 读 | 不读 |
+| --- | --- |
+| 前台窗口所属的**进程名**（如 `chrome.exe`） | 窗口里的内容、截图、剪贴板 |
+| 窗口类名（只用于排除桌面、锁屏这类系统壳） | 你敲了哪些键、点了哪里 |
+| 系统的**空闲秒数**（`GetLastInputInfo` 的累计值） | 键鼠的具体事件与轨迹 |
+| 采样时间戳 | 任何账号、身份、位置信息 |
+
+实现方式是每 5 秒调用一次 Win32 的 `GetForegroundWindow` / `GetWindowThreadProcessId` / `GetLastInputInfo`，把「进程名 + 空闲秒数」写一行 JSON。采样脚本是 `sidecar/tracker.ps1`，全部源码在仓库里，不需要只信这段描述。
+
+## 它是怎么记的
+
+- **前台时长**：窗口在前台就累加，不看你在不在动。挂着看视频、挂着发呆都算。
+- **活跃输入时长**：只有**最近 15 秒内碰过鼠标 / 触控板 / 触屏 / 键盘**才累加。阈值写在 `config.json` 的 `idleThreshold`，可以自己改。
+- **排除清单**：`electron`（自己的窗口）、`LockApp`、`LogonUI`、`ShellExperienceHost`，以及窗口类 `Progman` / `WorkerW` / `Windows.UI.Core.CoreWindow`——桌面、锁屏、开始菜单都不算你在用电脑。
+- **周报判定**：周一运行时生成上一周的周报（ISO 周编号，如 `2026-W49`），同一周只弹一次，记录在 `config.json` 的 `lastWeeklyReport`。
+- **聚合方式**：原始流水 `raw\YYYY-MM-DD.jsonl` 是唯一事实来源，`days\YYYY-MM-DD.json` 由它重建——所以程序重启、崩溃恢复都不会重复累加。
+
+## 开机自启与保活
 
 三层，互相兜底：
 
-1. **开机自启**：主程序启动时会把一项写进注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`（键名 `com.neurotracee.screenledger`），命令带 `--hidden`，所以登录后只出现在托盘，不弹窗。托盘右键菜单里有「开机自动启动」勾选项，取消勾选就撤掉这一项。
-2. **进程内保活**：单实例锁（不会开两份重复记时）、关窗只隐藏、采集进程退出 5 秒后自动重启、渲染进程崩溃自动重载。
-3. **进程外看门狗**：`scripts/watchdog.ps1` 由任务计划程序 `ScreenLedgerWatchdog` 每 5 分钟跑一次，发现主程序不在就静默拉起。注册命令：
+1. **开机自启**：启动时把一项写进注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`（键名 `com.neurotracee.screenledger`），命令带 `--hidden`，登录后只出现在托盘，不弹窗、不抢焦点。托盘右键「开机自动启动」勾选框可以随时撤掉。
+2. **进程内保活**：单实例锁（不会开两份重复记时）、关窗只隐藏、采集进程退出 5 秒后自动重启、渲染进程崩溃或失去响应时自动重载。
+3. **进程外看门狗**：`scripts/watchdog.ps1` 由任务计划程序 `ScreenLedgerWatchdog` 每 5 分钟跑一次，发现主程序不在就静默拉起。不想要就 `schtasks /Delete /TN ScreenLedgerWatchdog /F`。
 
-```powershell
-schtasks /Create /F /TN ScreenLedgerWatchdog /SC MINUTE /MO 5 ^
-  /TR "pwsh -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"C:\path\to\screen-ledger\scripts\watchdog.ps1\""
-```
-
-不想要看门狗：`schtasks /Delete /TN ScreenLedgerWatchdog /F`。
+> 说明：这是「尽量别断」的方案，不是防卸载级的守护。真要有人拿任务管理器结束进程并顺手删掉计划任务，它也会停——本工具是给自己记账的，不做对抗。
 
 ## 数据在哪
 
 ```
 %APPDATA%\screen-ledger\data\
 ├─ raw\2026-12-13.jsonl    # 每 5 秒一行的原始流水
-├─ days\2026-12-13.json    # 按天聚合后的结果
+├─ days\2026-12-13.json    # 按天聚合的结果
 ├─ reports\2026-W50.json   # 每周一自动生成的周报
 └─ config.json             # 空闲阈值、是否开机自启、上次提醒的周
 ```
 
-想清空重来，直接删掉 `data` 目录即可。
+想清空重来，直接删掉 `data` 目录即可；想换位置，启动前设环境变量 `SCREENLEDGER_DATA`（开发时用它指向演示数据）。
 
-## 几个说明
+## 已知限制
 
-- **统计的是「前台窗口」，不是「亮屏」**。电脑开着但你去吃饭了，前台时长仍会涨，活跃时长不会——这正是两个数字要并排看的原因。
-- **开关机时长是近似的**：用采样覆盖时长代表「电脑醒着」的时间，睡眠或关机就断。要精确到几点开机、几点关机，下一步可以接 Windows 事件日志（6005 / 6006）。
-- **每 5 秒采样一次**，所以极短的窗口切换（不到 5 秒）可能被合并，长时间使用的误差在 5 秒量级。
+- **5 秒粒度**：采样间隔 5 秒，短于 5 秒的窗口切换可能被合并，长时间统计的误差在 5 秒量级。
+- **「电脑醒着」是近似的**：用采样覆盖时长代表，睡眠或关机就断。要精确到几点开机、几点关机，得接 Windows 事件日志（6005 / 6006），目前没做。
+- **只统计前台**：同一时刻只有一个应用计时。分屏同时用两个程序时，只有拿到焦点的那个算。
+- **进程名不是产品名**：`chrome.exe` 可能是网页版微信，也可能是在线文档，本工具分不出来，只按进程归堆。
+- **还没打包**：目前要从源码跑。
 
-![历史周表](docs/screenshot-history.png)
+## 依赖与许可
 
-## 开发与致谢
+| 依赖 | 版本 | 许可 |
+| --- | --- | --- |
+| [Electron](https://www.electronjs.org/) | 33.x | MIT |
+| [Node.js](https://nodejs.org/) | 18+（开发用 22） | MIT |
+| PowerShell（跑采集脚本） | Windows PowerShell 5.1 / PowerShell 7.x | MIT |
 
-- **实现**：由 **豆包工作任务（Doubao Work）** 主导完成——后台采集、聚合口径、界面、周报与保活逻辑。
-- **驱动模型**：这条任务链上实际驱动的是**豆包平台官方支持的第三方模型 DeepSeek V4.1 Flash**（不是豆包自研模型），署名按此如实标注。
-- **思路参考**：ActivityWatch（MPL-2.0，AFK 判定与时间线思路）、Backglance（GPL-3.0，日/周统计的呈现方式）。本项目为独立实现，**没有复制上述项目的代码**；选择 GPL-3.0 是对同类开源项目的尊重，也让下游改动继续回流社区。
+采集只用 Windows 自带的 Win32 API 与 `Add-Type`，没有引入任何原生模块，也没有 Python / ONNX 依赖，所以 `npm install` 之后就能跑，不需要编译环境。
 
-## License
+## 隐私说明
 
-GNU General Public License v3.0（GPL-3.0），全文见 [LICENSE](LICENSE)。
+- **不联网**：程序里没有任何网络请求，没有更新检查、没有统计埋点、没有广告 SDK、不需要登录。
+- **不读内容**：只取进程名、窗口类名与空闲秒数，不截屏、不读剪贴板、不记录键击内容。
+- **不上传**：数据不出本机，全部写在 `%APPDATA%\screen-ledger\data`。
+- **可彻底删除**：删掉该目录即清零；注册表里只有那一条自启项。
+- **不起服务**：界面用本地文件直接加载，不开端口、不起 HTTP 服务。
 
-Copyright (C) 2026 Screen Ledger contributors
+## 许可
+
+GNU General Public License v3.0（GPL-3.0-only），全文见 [LICENSE](LICENSE)。
+另附依据该协议第 7 条 (b) 项制定的附加条款，见 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)
+——核心是一句话：**二次开发或商用，必须在程序里留着作者署名和原项目地址**。
+
+```
+Copyright (C) 2026 屏幕时间账本项目作者
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, version 3 of the License.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+```
+
+## 文档
+
+| 想看什么 | 去哪 |
+| --- | --- |
+| 第三方来源与「没有抄代码」的说明 | [NOTICE.md](NOTICE.md) |
+| 附加条款原文（署名三条） | [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) |
+| 给 AI 助手看的项目入口 | [llms.txt](llms.txt) |
+| 界面截图原图 | `docs/` |
+| 采集脚本 | `sidecar/tracker.ps1` |
+| 看门狗 | `scripts/watchdog.ps1` |
+
+> 同一位作者的其他项目：[PDF 隐私打码工具](https://github.com/neurotracee/pdf-privacy-masker)（本地离线打码，AGPL-3.0）、[AutoSwipe · 自动滑屏器](https://github.com/neurotracee/auto-swipe)（安卓无障碍自动上滑，AGPL-3.0）。
+
+## 维护节奏与反馈
+
+这个项目由个人在业余时间维护，取舍很直白：**算错时间、漏记、崩了不重启**这类问题优先处理；界面润色、锦上添花的功能可以慢慢来。代码全部公开，任何人不经询问就可以 fork 自行改进，不必等作者回复。
+
+- **报缺陷**：到 [Issues](https://github.com/neurotracee/screen-ledger/issues) 写清版本、Windows 版本、怎么复现，最好附上 `days\` 里对应的那一行 JSON。
+- **提改进 / 提代码**：开 Issue 或 PR 都行；PR 请说明改的是口径还是界面，口径改动需要有对应的数据样例。
+- **回复可能不快**：看到了会处理，没回不代表没看见，也不代表被否掉。
 
 ---
 
-## English
+<a id="english"></a>
 
-**Screen Ledger** is a local-only screen time tracker for Windows. It records which window is in the foreground and how long it stays there, and keeps two separate metrics: total foreground time and "active input" time (only counted when the keyboard/mouse/touchscreen was touched within the last 15 seconds). Hidden, minimized or background windows are never counted.
+# Screen Ledger
 
-You get an hourly 24-hour chart, a per-app ranking with share and week-over-week change, a Monday morning report covering the previous Monday–Sunday, and per-app 14-day history. It starts silently with Windows (tray only), keeps a single instance alive, reloads itself if the renderer crashes, and a scheduled watchdog task relaunches it within five minutes if it gets killed. Everything stays on your machine as plain JSON.
+**English** | [中文](#top-zh)
 
-Built by **Doubao Work** (main implementation). The model driving that task chain is **DeepSeek V4.1 Flash**, a third-party model officially supported on the Doubao platform (not an in-house Doubao model). Inspired by ActivityWatch and Backglance, but an independent implementation with no copied code. Licensed under GPL-3.0.
+<p align="center">
+  <img src="docs/screenshot-day.png" width="100%" alt="Screen Ledger: today view with dual metrics, 24-hour chart and per-app ranking">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-2563EB?style=flat-square&labelColor=1E293B"></a>
+  <a href="https://github.com/neurotracee/screen-ledger"><img alt="Platform Windows 10 / 11" src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-2563EB?style=flat-square&labelColor=1E293B"></a>
+</p>
+
+Windows never had the phone-style "screen time" panel. This project adds one: it sits in the tray from boot, looks at the foreground window every five seconds, and books the time per application.
+
+**Foreground only.** Minimized windows, tray-only windows and windows covered by another window are never counted. **Two metrics, side by side:** total foreground time, and "active input" time that only accumulates when the mouse, trackpad, touchscreen or keyboard was touched within the last 15 seconds. Switching the toggle recomputes every share percentage.
+
+Every Monday it pops up one report for the previous Monday–Sunday with the exact dates, the total, and the week-over-week change. Drilling into any app shows its own day-by-day change over the last 14 days.
+
+## Screenshots
+
+Real renders taken from the running app; the data shown is a synthetic 12-day demo set, not the author's own usage.
+
+- Today: `docs/screenshot-day.png`
+- This week: `docs/screenshot-week.png`
+- History: `docs/screenshot-history.png`
+- Weekly banner: `docs/screenshot-weekly.png`
+
+## Download & install
+
+Not packaged yet — run it from source. Node.js 18+ required.
+
+```powershell
+git clone https://github.com/neurotracee/screen-ledger.git
+cd screen-ledger
+npm install
+npm start
+```
+
+Autostart is a tray-menu checkbox; the watchdog is one `schtasks` line — both described in the Chinese section and in `scripts/watchdog.ps1`.
+
+## Who made this
+
+- **Guiding author: a middle-school student at the time of writing.** Requirements, metric definitions and acceptance testing are all theirs — including the two rules that matter most: tray/minimized windows never count, and "active" means the keyboard or pointer was actually touched.
+- **Development: Doubao Work × DeepSeek-V4.1-Flash.** Code implemented under the author's instructions and repeated acceptance checks.
+- **About the model:** the work was driven by **DeepSeek-V4.1-Flash**, a **third-party model officially supported on the Doubao platform — not an in-house Doubao model.**
+- **License:** GNU GPL-3.0 (GPL-3.0-only), see [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
+- **Provenance:** an independent implementation; no third-party code was copied. ActivityWatch (MPL-2.0) and Backglance (GPL-3.0) inspired the approach only — see [NOTICE.md](NOTICE.md).
+
+## Attribution — read this before you fork or ship it
+
+Commercial use and forks are allowed without asking. Three requirements are mandatory, declared under GPL-3.0 section 7(b):
+
+1. **Keep the author notice**, verbatim: `指导作者：项目创作时为初中生` / `由 豆包工作任务 × DeepSeek-V4.1-Flash 开发`.
+2. **Show the original URL in the program** — tray menu or panel footer: `https://github.com/neurotracee/screen-ledger`.
+3. **Say it if you changed it:** `本程序基于 https://github.com/neurotracee/screen-ledger 修改，非原作者发布。`
+
+## What it reads, and what it does not
+
+Reads: the process name of the foreground window, the window class (only to skip the desktop, lock screen and shell surfaces), the system idle seconds, and a timestamp.
+
+Does not read: screen contents, screenshots, clipboard, keystrokes, pointer positions, accounts, identity or location. Nothing leaves the machine.
+
+## How it counts
+
+Foreground time accrues whenever a window holds focus. Active time accrues only while idle seconds stay under the threshold (15 s by default, `idleThreshold` in `config.json`). Excluded: this app itself, `LockApp`, `LogonUI`, `ShellExperienceHost`, and the window classes `Progman` / `WorkerW` / `Windows.UI.Core.CoreWindow`. Raw 5-second samples in `raw\YYYY-MM-DD.jsonl` are the single source of truth; daily aggregates are rebuilt from them, so restarts never double-count.
+
+## Where the data lives
+
+`%APPDATA%\screen-ledger\data\` — `raw\`, `days\`, `reports\`, `config.json`. Delete the folder to start over. Plain JSON, no database.
+
+## Known limitations
+
+5-second granularity; "computer awake" time is approximated by sample coverage (sleep and shutdown break it); only one app counts at a time; process names are not product names; no packaged build yet.
+
+## Privacy
+
+No network access at all: no update check, no telemetry, no ads, no account. Data stays local; deleting the data folder erases everything.
+
+## License
+
+GNU General Public License v3.0 (GPL-3.0-only). See [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
+
+## Maintenance & feedback
+
+Maintained in spare time. Bugs about wrong numbers, missed time or failing restarts come first; polish can wait. Fork freely, no permission needed. Issues: <https://github.com/neurotracee/screen-ledger/issues>. Replies may be slow — unanswered does not mean rejected.

@@ -7,6 +7,16 @@ const SAMPLE_SECONDS = 5;
 const ACTIVE_IDLE_SECONDS = 15; // "碰了鼠标/键盘/触屏" 的判定：空闲小于 15 秒
 const LAUNCH_HIDDEN = process.argv.includes('--hidden'); // 开机自启时静默进托盘
 
+// 署名与仓库地址：ADDITIONAL-TERMS 要求「让使用者看得见」，所以托盘菜单与面板页脚都放一份
+const REPO_URL = 'https://github.com/neurotracee/screen-ledger';
+const ABOUT_LINES = [
+  '屏幕时间账本 · Screen Ledger',
+  '指导作者：项目创作时为初中生',
+  '由 豆包工作任务 × DeepSeek-V4.1-Flash 开发',
+  '（DeepSeek-V4.1-Flash 为豆包平台官方支持的第三方模型，非豆包自研）',
+  `开源协议：GPL-3.0  ${REPO_URL}`,
+];
+
 try {
   app.setAppUserModelId('com.neurotracee.screenledger');
 } catch {
@@ -455,6 +465,17 @@ function createTray() {
         click: (item) => setAutostart(item.checked),
       },
       { label: '数据目录', click: () => shell.openPath(DATA_DIR) },
+      {
+        label: '关于 · 开源仓库',
+        click: () => {
+          try {
+            new Notification({ title: '屏幕时间账本', body: ABOUT_LINES.join('\n') }).show();
+          } catch {
+            /* 无 AppUserModelID 的环境忽略气泡 */
+          }
+          shell.openExternal(REPO_URL);
+        },
+      },
       { type: 'separator' },
       {
         label: '退出',
@@ -481,6 +502,12 @@ ipcMain.handle('settings', () => ({
   autostart: config.autostart !== false,
 }));
 ipcMain.handle('open-data', () => shell.openPath(DATA_DIR));
+ipcMain.handle('open-repo', () => shell.openExternal(REPO_URL));
+ipcMain.handle('about', () => ({
+  name: '屏幕时间账本',
+  repo: REPO_URL,
+  lines: ABOUT_LINES,
+}));
 ipcMain.handle('refresh', () => {
   ingestRaw();
   return dayReport(dateKey(new Date()));
