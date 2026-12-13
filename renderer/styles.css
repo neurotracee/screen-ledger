@@ -44,7 +44,6 @@ body { display: flex; overflow: hidden; }
 .logo {
   width: 38px; height: 38px; border-radius: 12px;
   background: linear-gradient(135deg, #7c6cff, #4f8dff);
-  color: #fff; font-weight: 700; font-size: 18px;
   display: grid; place-items: center;
   box-shadow: 0 6px 16px rgba(108, 92, 231, 0.28);
 }

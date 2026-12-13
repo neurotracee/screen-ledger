@@ -2,8 +2,9 @@
   "name": "screen-ledger",
   "version": "0.1.0",
   "private": true,
-  "description": "Windows screen time ledger",
+  "description": "Windows 屏幕时间账本：只记前台窗口，双口径计时（前台 / 活跃输入），周一自动周报",
   "main": "main.js",
+  "license": "GPL-3.0-only",
   "scripts": {
     "start": "electron ."
   },

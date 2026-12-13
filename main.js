@@ -5,6 +5,13 @@ const { spawn } = require('node:child_process');
 
 const SAMPLE_SECONDS = 5;
 const ACTIVE_IDLE_SECONDS = 15; // "碰了鼠标/键盘/触屏" 的判定：空闲小于 15 秒
+const LAUNCH_HIDDEN = process.argv.includes('--hidden'); // 开机自启时静默进托盘
+
+try {
+  app.setAppUserModelId('com.neurotracee.screenledger');
+} catch {
+  /* 老系统忽略 */
+}
 
 // 允许用独立数据目录跑演示/自检，不影响真实记录
 if (process.env.SCREENLEDGER_DATA) app.setPath('userData', process.env.SCREENLEDGER_DATA);
@@ -26,6 +33,38 @@ try {
   /* first run */
 }
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf8');
+
+/* --------------------------------------------------------------- 开机自启 */
+
+// 开发态是 electron.exe + 项目路径，打包后是 exe 自己
+function autostartArgs() {
+  return app.isPackaged ? ['--hidden'] : [app.getAppPath(), '--hidden'];
+}
+
+function setAutostart(on) {
+  config.autostart = !!on;
+  saveConfig();
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: !!on,
+      path: process.execPath,
+      args: autostartArgs(),
+    });
+  } catch {
+    /* 无权限写注册表时静默失败 */
+  }
+}
+
+function syncAutostart() {
+  if (typeof config.autostart !== 'boolean') config.autostart = true; // 首次运行默认开启
+  let current = false;
+  try {
+    current = app.getLoginItemSettings({ path: process.execPath, args: autostartArgs() }).openAtLogin;
+  } catch {
+    current = false;
+  }
+  if (!!config.autostart !== current) setAutostart(config.autostart);
+}
 
 let mainWindow = null;
 let tray = null;
@@ -372,7 +411,26 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.once('ready-to-show', () => {
+    if (!LAUNCH_HIDDEN) mainWindow.show();
+  });
+  // 保活：渲染进程崩溃就自己拉起来，不让它变白窗或静默退出
+  mainWindow.webContents.on('render-process-gone', () => {
+    setTimeout(() => {
+      try {
+        mainWindow.reload();
+      } catch {
+        /* window already gone */
+      }
+    }, 1500);
+  });
+  mainWindow.on('unresponsive', () => {
+    try {
+      mainWindow.webContents.reload();
+    } catch {
+      /* ignore */
+    }
+  });
   mainWindow.on('close', (e) => {
     if (!quitting) {
       e.preventDefault();
@@ -390,6 +448,12 @@ function createTray() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: '打开面板', click: () => mainWindow?.show() },
+      {
+        label: '开机自动启动',
+        type: 'checkbox',
+        checked: config.autostart !== false,
+        click: (item) => setAutostart(item.checked),
+      },
       { label: '数据目录', click: () => shell.openPath(DATA_DIR) },
       { type: 'separator' },
       {
@@ -414,6 +478,7 @@ ipcMain.handle('settings', () => ({
   idleThreshold: config.idleThreshold,
   dataDir: DATA_DIR,
   sampleSeconds: SAMPLE_SECONDS,
+  autostart: config.autostart !== false,
 }));
 ipcMain.handle('open-data', () => shell.openPath(DATA_DIR));
 ipcMain.handle('refresh', () => {
@@ -428,6 +493,7 @@ app.on('second-instance', () => mainWindow?.show());
 
 app.whenReady().then(() => {
   ingestRaw();
+  syncAutostart();
   createWindow();
   createTray();
   startSidecar();
