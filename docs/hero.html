@@ -145,8 +145,36 @@
     版式思路借鉴 DSH Go 项目与 PDF 隐私打码工具 · 详细见 GitHub：ccch1mneyyy/dsh-go
   </div>
   </div>
+<script>
+// 英文版主视觉：同一套版式，只换文案、截图与字体（en 版截图）
+if (new URLSearchParams(location.search).get('lang') === 'en') {
+  document.documentElement.lang = 'en';
+  document.body.style.fontFamily = '"Segoe UI", system-ui, sans-serif';
+  const h1 = document.querySelector('h1');
+  h1.innerHTML = 'Your screen time,<br />kept like a ledger';
+  h1.style.fontSize = '70px';
+  h1.style.lineHeight = '1.14';
+  h1.style.letterSpacing = '0px';
+  h1.style.top = '240px';
+  h1.style.width = '790px';
+  const sub = document.querySelector('.sub');
+  sub.innerHTML = 'Counts only the window that is really in front;<br />plus a second number for whether you were actually using it.';
+  sub.style.top = '470px';
+  sub.style.width = '720px';
+  sub.style.fontSize = '26px';
+  document.querySelector('.pill').textContent = 'Windows 10 / 11 · works offline';
+  document.querySelector('.tbar .tag').textContent = 'Screen Ledger';
+  document.querySelector('.sbar').textContent = 'Samples the foreground window every 5 s · data stays on this machine';
+  document.querySelector('.body img').src = 'screenshot-week-en.png';
+  document.querySelector('.note').innerHTML =
+    'The UI is a real screenshot of the running app; the window shell, gradient background and shadows are composed in code; the usage data shown is a synthetic demo set.<br />' +
+    'The actual interface may differ.<br />' +
+    'Layout inspired by the DSH Go project and PDF Privacy Masker · details: GitHub ccch1mneyyy/dsh-go';
+}
+</script>
 </body>
 </html>
+
 
 
 

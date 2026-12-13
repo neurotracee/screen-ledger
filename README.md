@@ -348,7 +348,7 @@ GNU General Public License for more details.
 **English** | [中文](#top-zh)
 
 <p align="center">
-  <img src="docs/img/hero-zh.png" width="100%" alt="Screen Ledger: hero image with the app window inside a shell, plus a small print note bottom-left">
+  <img src="docs/img/hero-en.png" width="100%" alt="Screen Ledger hero: English headline, the English UI inside a window shell, small print note bottom-left">
 </p>
 
 <p align="center">
@@ -473,6 +473,7 @@ Highlights worth calling out: the "touched means active" metric (15 s threshold)
 ## Maintenance & feedback
 
 Maintained in spare time. Bugs about wrong numbers, missed time or failing restarts come first; polish can wait. Fork freely, no permission needed. Issues: <https://github.com/neurotracee/screen-ledger/issues>. Replies may be slow — unanswered does not mean rejected.
+
 
 
 

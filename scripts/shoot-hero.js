@@ -6,7 +6,8 @@ const fs = require('node:fs');
 
 const W = 2000;
 const H = 1000;
-const outName = process.argv.find((a) => a.endsWith('.png') && !a.includes('electron.exe')) || 'hero-zh.png';
+const langArg = (process.argv.find((a) => a.startsWith('--lang=')) || '').split('=')[1] || '';
+const outName = process.argv.find((a) => a.endsWith('.png') && !a.includes('electron.exe')) || (langArg === 'en' ? 'hero-en.png' : 'hero-zh.png');
 const outPath = path.join(__dirname, '..', 'docs', 'img', outName);
 
 app.disableHardwareAcceleration();
@@ -21,7 +22,9 @@ app.whenReady().then(async () => {
     backgroundColor: '#eef1fd',
     webPreferences: { offscreen: true },
   });
-  await win.loadFile(path.join(__dirname, '..', 'docs', 'hero.html'));
+  await win.loadFile(path.join(__dirname, '..', 'docs', 'hero.html'), {
+    query: langArg ? { lang: langArg } : {},
+  });
   await new Promise((r) => setTimeout(r, 300));
 
   // 窗口会被屏幕工作区夹小，改用页面缩放把 CSS 视口补回 2000×1000
@@ -33,6 +36,7 @@ app.whenReady().then(async () => {
   console.log('saved', outPath, 'from', raw.getSize().width + 'x' + raw.getSize().height);
   app.quit();
 });
+
 
 
 
