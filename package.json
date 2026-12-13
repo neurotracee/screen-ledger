@@ -1,6 +1,6 @@
 {
   "name": "screen-ledger",
-  "version": "0.1.0",
+  "version": "1.0.0.1000",
   "private": true,
   "description": "Windows 屏幕时间账本：只记前台窗口，双口径计时（前台 / 活跃输入），周一自动周报，中英双语 + 检查更新",
   "main": "main.js",
@@ -12,3 +12,4 @@
     "electron": "^33.4.11"
   }
 }
+
