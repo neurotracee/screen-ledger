@@ -1,0 +1,13 @@
+{
+  "name": "screen-ledger",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows screen time ledger",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "^33.4.11"
+  }
+}
