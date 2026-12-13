@@ -300,9 +300,9 @@ const isoWeek = (d) => {
   return `${t.getUTCFullYear()}-W${pad(Math.ceil(((t - yearStart) / 86400000 + 1) / 7))}`;
 };
 
-function checkWeeklyReport() {
+function checkWeeklyReport(force = false) {
   const now = new Date();
-  if (now.getDay() !== 1) return; // 只在周一触发
+  if (!force && now.getDay() !== 1) return; // 只在周一触发
   const lastMonday = addDays(startOfWeek(now), -7);
   const weekId = isoWeek(lastMonday);
   if (config.lastWeeklyReport === weekId) return;
@@ -321,7 +321,11 @@ function checkWeeklyReport() {
   const title = '上周屏幕时间报告已生成';
   const body = `${report.from} 至 ${report.to}：前台共 ${fmt(report.fg)}${trend}`;
 
-  if (Notification.isSupported()) new Notification({ title, body }).show();
+  try {
+    if (Notification.isSupported()) new Notification({ title, body }).show();
+  } catch {
+    /* 某些 Windows 环境没有注册 AppUserModelID，弹窗会失败，这里静默降级 */
+  }
   if (mainWindow) {
     mainWindow.webContents.send('weekly-report', report);
     mainWindow.show();
@@ -457,7 +461,7 @@ app.whenReady().then(() => {
     }
   }, SAMPLE_SECONDS * 1000);
   setInterval(checkWeeklyReport, 30 * 60 * 1000);
-  setTimeout(checkWeeklyReport, 8000);
+  setTimeout(() => checkWeeklyReport(process.argv.includes('--weekly-now')), 2500);
 });
 
 app.on('window-all-closed', () => {
@@ -469,3 +473,5 @@ app.on('before-quit', () => {
   flushDay();
   sidecar?.kill();
 });
+
+
