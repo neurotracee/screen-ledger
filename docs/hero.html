@@ -7,137 +7,122 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1440px; height: 720px; overflow: hidden; }
   .frame { position: absolute; left: 0; top: 0; width: 2000px; height: 1000px; transform: scale(0.72); transform-origin: 0 0; }
+
   body {
     font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-    background: #e9edfa;
+    background: #eef1f7;
     -webkit-font-smoothing: antialiased;
   }
-
-  .stage {
+  .bg {
     position: absolute; inset: 0;
     background:
-      radial-gradient(820px 560px at 4% 96%, rgba(124, 116, 255, 0.22), transparent 70%),
-      radial-gradient(760px 500px at 98% 2%, rgba(86, 158, 255, 0.20), transparent 68%),
-      linear-gradient(162deg, #f0f3fe 0%, #e7ecfc 58%, #e9e5fb 100%);
-  }
-  .card {
-    position: absolute; inset: 32px 32px 38px 32px;
-    border-radius: 46px;
-    background: linear-gradient(158deg, #fdfeff 0%, #f4f6fe 46%, #eff0fb 100%);
-    border: 1px solid rgba(255, 255, 255, 0.95);
-    box-shadow:
-      0 44px 96px rgba(62, 73, 128, 0.17),
-      0 8px 26px rgba(62, 73, 128, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    overflow: hidden;
-  }
-  .card::before {
-    content: ""; position: absolute; inset: 0;
-    background: radial-gradient(760px 480px at 16% 4%, rgba(255, 255, 255, 0.9), transparent 72%);
+      radial-gradient(900px 620px at 78% 6%, rgba(255, 255, 255, 0.95), transparent 72%),
+      radial-gradient(760px 520px at 2% 96%, rgba(120, 116, 255, 0.10), transparent 70%),
+      linear-gradient(155deg, #f6f8fc 0%, #eef1f8 48%, #e8ecf7 100%);
   }
 
-  .left { position: absolute; left: 96px; top: 148px; width: 600px; z-index: 6; }
-  .brand { display: flex; align-items: center; gap: 20px; }
+  /* 左侧文案 */
+  .brand { position: absolute; left: 88px; top: 118px; display: flex; align-items: center; gap: 20px; }
   .mark {
-    width: 66px; height: 66px; border-radius: 20px;
+    width: 64px; height: 64px; border-radius: 18px;
     background: linear-gradient(135deg, #8b7bff 0%, #5b8bff 100%);
     display: flex; align-items: flex-end; justify-content: center; gap: 6px;
-    padding: 14px 13px;
-    box-shadow: 0 16px 30px rgba(108, 92, 231, 0.34);
+    padding: 13px 12px;
+    box-shadow: 0 14px 26px rgba(108, 92, 231, 0.30);
   }
   .mark i { display: block; width: 9px; border-radius: 5px; background: #fff; }
-  .mark i:nth-child(1) { height: 18px; }
-  .mark i:nth-child(2) { height: 26px; }
-  .mark i:nth-child(3) { height: 36px; }
-  .wordmark { font-size: 40px; font-weight: 600; letter-spacing: -0.4px; color: #171b26; }
+  .mark i:nth-child(1) { height: 17px; }
+  .mark i:nth-child(2) { height: 25px; }
+  .mark i:nth-child(3) { height: 35px; }
+  .wordmark { font-size: 36px; font-weight: 500; letter-spacing: -0.3px; color: #20242f; }
 
   h1 {
-    margin-top: 60px;
-    font-size: 78px; line-height: 1.2; font-weight: 800;
-    letter-spacing: 2px; color: #11131b;
+    position: absolute; left: 84px; top: 236px; width: 760px;
+    font-size: 86px; line-height: 1.16; font-weight: 800;
+    letter-spacing: 3px; color: #101218;
   }
-  .sub { margin-top: 34px; font-size: 28px; line-height: 1.68; color: #586176; }
-  .foot { margin-top: 76px; font-size: 21px; letter-spacing: 0.6px; color: #8b93a7; }
-
-  .cluster { position: absolute; left: 0; top: 0; width: 2000px; height: 100%; z-index: 4; }
-
-  .win {
-    position: absolute;
-    border-radius: 20px;
-    padding: 9px;
-    background: linear-gradient(180deg, #ffffff, #e8ebf5);
-    box-shadow:
-      0 36px 74px rgba(49, 59, 108, 0.22),
-      0 6px 18px rgba(49, 59, 108, 0.10);
+  .sub {
+    position: absolute; left: 88px; top: 468px; width: 740px;
+    font-size: 28px; line-height: 1.72; color: #4d5668;
   }
-  .win .bar { height: 28px; display: flex; align-items: center; gap: 7px; padding-left: 4px; }
-  .win .bar b { width: 9px; height: 9px; border-radius: 50%; background: #d5dae8; }
-  .win .shot {
-    display: block; width: 100%; border-radius: 12px; overflow: hidden;
-    background: #fff; border: 1px solid rgba(20, 26, 45, 0.06);
-  }
-  .win .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
-
-  .w-main { left: 762px; top: 92px; width: 1136px; transform: rotate(-1deg); }
-  .w-main .shot { height: 560px; }
-
-  .w-day { left: 692px; top: 468px; width: 610px; transform: rotate(1.3deg); }
-  .w-day .shot { height: 402px; }
-
   .pill {
-    position: absolute; left: 1372px; top: 724px;
-    width: 352px; padding: 20px 22px 22px;
-    border-radius: 22px;
-    background: #ffffff;
-    box-shadow: 0 26px 54px rgba(49, 59, 108, 0.22), 0 4px 12px rgba(49, 59, 108, 0.08);
-    transform: rotate(-1.1deg);
+    position: absolute; left: 88px; top: 618px;
+    display: inline-flex; align-items: center;
+    height: 62px; padding: 0 30px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 12px 30px rgba(56, 66, 110, 0.10), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+    font-size: 24px; color: #2a3040; letter-spacing: 0.4px;
   }
-  .pill .cap { font-size: 15px; color: #8b93a7; letter-spacing: 0.4px; }
-  .pill .big { margin-top: 8px; font-size: 34px; font-weight: 800; color: #14161f; letter-spacing: -0.5px; }
-  .pill .row { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 16px; color: #5c6579; }
-  .pill .up { color: #e2703a; font-weight: 700; }
-  .pill .date { margin-top: 6px; font-size: 14px; color: #9aa1b3; }
+
+  /* 右侧带壳窗口 */
+  .app {
+    position: absolute; left: 906px; top: 108px; width: 1012px;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow:
+      0 46px 90px rgba(44, 54, 92, 0.20),
+      0 10px 26px rgba(44, 54, 92, 0.10),
+      0 0 0 1px rgba(30, 38, 60, 0.10);
+    overflow: hidden;
+  }
+  .tbar {
+    height: 52px; display: flex; align-items: center; gap: 10px;
+    padding: 0 0 0 18px;
+    background: linear-gradient(180deg, #ffffff, #f4f6fb);
+    border-bottom: 1px solid #e6e9f2;
+  }
+  .tbar .dot { width: 12px; height: 12px; border-radius: 50%; background: #dfe3ee; }
+  .tbar .tag { margin-left: 6px; font-size: 17px; color: #3a4157; font-weight: 600; }
+  .tbar .grow { flex: 1; }
+  .tbar .ctl { width: 44px; height: 52px; display: flex; align-items: center; justify-content: center; color: #8b93a8; font-size: 15px; }
+  .tbar .ctl.x { color: #6f778c; }
+  .body { position: relative; height: 690px; background: #fff; overflow: hidden; }
+  .sbar {
+    height: 30px; display: flex; align-items: center; justify-content: flex-end; padding: 0 16px;
+    background: #fbfcfe; border-top: 1px solid #eceff6;
+    font-size: 13px; color: #949cb0; letter-spacing: 0.3px;
+  }
+  .body img { display: block; width: 100%; height: auto; }
+
+  /* 左下角小字 */
+  .note {
+    position: absolute; left: 88px; top: 826px; width: 800px;
+    font-size: 17px; line-height: 1.85; color: #737c90;
+  }
+  .note b { font-weight: 600; color: #5c6478; }
 </style>
 </head>
 <body>
   <div class="frame">
-  <div class="stage"></div>
-  <div class="card"></div>
+  <div class="bg"></div>
 
-  <div class="left">
-    <div class="brand">
-      <div class="mark"><i></i><i></i><i></i></div>
-      <div class="wordmark">screen-ledger</div>
-    </div>
-    <h1>把屏幕时间<br />记成一本账</h1>
-    <p class="sub">只算挂在前台的那个窗口。<br />另一套数字，看你到底有没有在碰键鼠。</p>
-    <p class="foot">Windows 10 / 11 · 开源 GPL-3.0 · 数据只在本机</p>
+  <div class="brand">
+    <div class="mark"><i></i><i></i><i></i></div>
+    <div class="wordmark">screen-ledger</div>
   </div>
 
-  <div class="cluster">
-    <div class="win w-main">
-      <div class="bar"><b></b><b></b><b></b></div>
-      <div class="shot"><img src="screenshot-week.png" alt="本周" /></div>
-    </div>
+  <h1>屏幕时间<br />记成一本账</h1>
+  <p class="sub">只算挂在前台的那个窗口；<br />另一套数字，看你到底有没有在碰键鼠。</p>
+  <div class="pill">Windows 10 / 11 · 不联网也能用</div>
 
-    <div class="win w-day">
-      <div class="bar"><b></b><b></b><b></b></div>
-      <div class="shot"><img src="screenshot-day.png" alt="今天" /></div>
+  <div class="app">
+    <div class="tbar">
+      <span class="dot"></span><span class="tag">屏幕时间账本</span>
+      <span class="grow"></span>
+      <span class="ctl">—</span><span class="ctl">▢</span><span class="ctl x">✕</span>
     </div>
+    <div class="body"><img src="screenshot-week.png" alt="屏幕时间账本界面" /></div>
+    <div class="sbar">每 5 秒采样一次前台窗口 · 数据只在本机</div>
+  </div>
 
-    <div class="pill">
-      <div class="cap">每周一 · 上周报告</div>
-      <div class="big">41 小时 06 分</div>
-      <div class="row"><span class="up">↑ 59.4%</span> 较上上周同期</div>
-      <div class="date">2026-12-07 — 2026-12-13</div>
-    </div>
+  <div class="note">
+    界面是程序真实运行时的截图；外层的窗口外壳、渐变底与投影是用代码叠上去的合成效果；图中的使用数据为演示用合成样本。<br />
+    具体以实际界面为准。<br />
+    版式思路借鉴 DSH Go 项目与 PDF 隐私打码工具 · 详细见 GitHub：ccch1mneyyy/dsh-go
   </div>
   </div>
 </body>
 </html>
-
-
-
 
 
 
