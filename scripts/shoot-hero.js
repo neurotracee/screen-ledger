@@ -1,9 +1,11 @@
-// 把 docs/hero.html 渲染成 README 主视觉图（1600×900），窗口始终不显示。
+// 把 docs/hero.html 渲染成 README 主视觉图（2000×1000），窗口始终不显示。
 // 用法：npx electron scripts/shoot-hero.js [输出文件名]
-const { app, BrowserWindow, screen } = require('electron');
+const { app, BrowserWindow } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
+const W = 2000;
+const H = 1000;
 const outName = process.argv.find((a) => a.endsWith('.png') && !a.includes('electron.exe')) || 'hero-zh.png';
 const outPath = path.join(__dirname, '..', 'docs', 'img', outName);
 
@@ -12,23 +14,25 @@ app.disableHardwareAcceleration();
 app.whenReady().then(async () => {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const win = new BrowserWindow({
-    width: 1600,
-    height: 900,
+    width: W,
+    height: H,
     show: false,
     paintWhenInitiallyHidden: true,
-    backgroundColor: '#0b0d14',
+    backgroundColor: '#eef1fd',
     webPreferences: { offscreen: true },
   });
-  // 高分屏上窗口按设备像素算尺寸，必须把缩放折算回去，否则 1600px 版面会被裁掉一截
-  const scale = screen.getPrimaryDisplay().scaleFactor || 1;
-  win.webContents.setZoomFactor(1 / scale);
   await win.loadFile(path.join(__dirname, '..', 'docs', 'hero.html'));
-  await new Promise((r) => setTimeout(r, 1200));
-  const raw = await win.webContents.capturePage({ x: 0, y: 0, width: 1600, height: 900 });
-  const image = raw.getSize().width === 1600 ? raw : raw.resize({ width: 1600, height: 900, quality: 'best' });
+  await new Promise((r) => setTimeout(r, 300));
+
+  // 窗口会被屏幕工作区夹小，改用页面缩放把 CSS 视口补回 2000×1000
+  await new Promise((r) => setTimeout(r, 700));
+
+  const raw = await win.webContents.capturePage({ x: 0, y: 0, width: 1440, height: 720 });
+  const image = raw.resize({ width: W, height: H, quality: 'best' });
   fs.writeFileSync(outPath, image.toPNG());
-  console.log('saved', outPath);
+  console.log('saved', outPath, 'from', raw.getSize().width + 'x' + raw.getSize().height);
   app.quit();
 });
+
 
 

@@ -9,7 +9,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/hero-zh.png" width="100%" alt="屏幕时间账本主视觉：左侧标题与三个卖点，右侧笔记本外壳里是真实的今日面板">
+  <img src="docs/img/hero-zh.png" width="100%" alt="屏幕时间账本主视觉：左边是标题与一句定位，右边叠着本周和今天两块真实面板，右下角是周一自动弹出的上周报告">
+</p>
+
+<p align="center">
+  <sub>Windows 桌面 · 只统计前台窗口 · 前台与活跃两套口径 · 不联网、不上传</sub>
 </p>
 
 <h3 align="center">只记前台 · 双口径计时 · 全程离线</h3>
@@ -302,7 +306,7 @@ GNU General Public License for more details.
 **English** | [中文](#top-zh)
 
 <p align="center">
-  <img src="docs/img/hero-zh.png" width="100%" alt="Screen Ledger: hero image with the real today panel inside a laptop shell">
+  <img src="docs/img/hero-zh.png" width="100%" alt="Screen Ledger: hero image with the real week and today panels, plus the Monday report card">
 </p>
 
 <p align="center">
@@ -400,4 +404,5 @@ Highlights worth calling out: the "touched means active" metric (15 s threshold)
 ## Maintenance & feedback
 
 Maintained in spare time. Bugs about wrong numbers, missed time or failing restarts come first; polish can wait. Fork freely, no permission needed. Issues: <https://github.com/neurotracee/screen-ledger/issues>. Replies may be slow — unanswered does not mean rejected.
+
 
