@@ -86,7 +86,7 @@ Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补
 
 ## 下载与安装
 
-**当前状态：首个版本 `1.0.0.1000` 已发布（[Releases](https://github.com/neurotracee/screen-ledger/releases/latest)），但还没打包安装包，先从源码跑。** 这是刻意的——开机自启、看门狗这些刚落地，先在自己的机器上跑稳，再谈发版。
+**当前状态：首个版本已发布（[Releases](https://github.com/neurotracee/screen-ledger/releases/latest)），但还没打包安装包，先从源码跑。** 这是刻意的——开机自启、看门狗这些刚落地，先在自己的机器上跑稳，再谈发版。
 
 需要 Node.js 18+（开发时用的是 v22）。
 
@@ -398,7 +398,7 @@ Available from the sidebar button and the tray menu. The logic is ported from th
 
 ## Download & install
 
-First release `1.0.0.1000` is out ([Releases](https://github.com/neurotracee/screen-ledger/releases/latest)), but no installer yet — run it from source. Node.js 18+ required.
+First release is out ([Releases](https://github.com/neurotracee/screen-ledger/releases/latest)), but no installer yet — run it from source. Node.js 18+ required.
 
 ```powershell
 git clone https://github.com/neurotracee/screen-ledger.git
@@ -473,6 +473,7 @@ Highlights worth calling out: the "touched means active" metric (15 s threshold)
 ## Maintenance & feedback
 
 Maintained in spare time. Bugs about wrong numbers, missed time or failing restarts come first; polish can wait. Fork freely, no permission needed. Issues: <https://github.com/neurotracee/screen-ledger/issues>. Replies may be slow — unanswered does not mean rejected.
+
 
 
 
