@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
     <title>屏幕时间账本</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -32,7 +32,7 @@
         <button id="openData" class="ghost">打开数据目录</button>
         <p class="hint">每 5 秒记录一次前台窗口<br />空闲超过 15 秒不计入「活跃」</p>
         <button id="openRepo" class="repo-link">开源仓库 · GPL-3.0</button>
-        <p class="hint tiny">指导作者：项目创作时为初中生<br />由 豆包工作任务 × DeepSeek-V4.1-Flash 开发</p>
+        <p class="hint tiny">指导作者：项目创作时为初中生<br />豆包工作任务 × DeepSeek-V4.1-Flash</p>
       </div>
     </aside>
 
@@ -66,12 +66,23 @@
         <div id="chart" class="chart"></div>
       </section>
 
+      <section class="card" id="recentCard">
+        <div class="card-head">
+          <h2>最近 7 天</h2>
+          <span class="muted">外圈前台 · 内圈活跃，点一天看当天详情</span>
+        </div>
+        <div id="recent" class="weekstrip"></div>
+      </section>
+
       <section class="card">
         <div class="card-head">
           <h2 id="appsTitle">应用占用</h2>
           <span class="muted" id="appsHint">点一行看历史</span>
         </div>
-        <div id="apps" class="apps"></div>
+        <div class="apps-split">
+          <div id="donut" class="donut-wrap"></div>
+          <div id="apps" class="apps"></div>
+        </div>
       </section>
     </main>
 
@@ -91,3 +102,4 @@
     <script src="app.js"></script>
   </body>
 </html>
+

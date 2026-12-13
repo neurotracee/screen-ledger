@@ -37,16 +37,18 @@ const pretty = (p) => NAMES[p.toLowerCase()] || p.charAt(0).toUpperCase() + p.sl
 function fmt(sec) {
   sec = Math.max(0, Math.round(sec || 0));
   if (sec < 60) return `${sec} 秒`;
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
+  const totalMin = Math.round(sec / 60);   // 先折成分钟再拆，避免出现 60 分
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
   if (h === 0) return `${m} 分钟`;
   return `${h} 小时 ${String(m).padStart(2, '0')} 分`;
 }
 
 function fmtShort(sec) {
   sec = Math.max(0, Math.round(sec || 0));
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
+  const totalMin = Math.round(sec / 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
   if (h === 0) return `${m}m`;
   return `${h}h${String(m).padStart(2, '0')}`;
 }
@@ -124,6 +126,7 @@ function renderDay(data) {
     : `<div class="empty" style="width:100%;align-self:center">这个小时段还没有记录，挂着跑一会儿就有了。</div>`;
 
   renderApps(data.apps);
+  renderRecent();
 }
 
 /* ---------------- 本周 / 历史周 ---------------- */
@@ -233,22 +236,89 @@ async function renderHistory() {
 
 /* ---------------- 应用列表 ---------------- */
 
-function renderApps(rows, compareLabel = '较昨日同期') {
+const PALETTE = ['#6c5ce7', '#4f8dff', '#22b8a6', '#f5a623', '#ef5b7f', '#8b5cf6'];
+let iconMap = {};
+
+async function loadIcons(rows) {
+  try {
+    iconMap = (await window.api.appIcons(rows.map((r) => r.p).slice(0, 12))) || {};
+  } catch {
+    iconMap = {};
+  }
+}
+
+function renderDonut(rows, key) {
+  const el = $('#donut');
+  const total = rows.reduce((s, r) => s + (key === 'fg' ? r.fg : r.act), 0);
+  if (!total) {
+    el.innerHTML = '';
+    return;
+  }
+  const top = rows.slice(0, 5);
+  const segs = top.map((r, i) => ({
+    label: pretty(r.p),
+    v: key === 'fg' ? r.fg : r.act,
+    c: PALETTE[i % PALETTE.length],
+  }));
+  const rest = total - segs.reduce((s, x) => s + x.v, 0);
+  if (rest > 1) segs.push({ label: '其他', v: rest, c: '#c9cede' });
+
+  const R = 54;
+  const C = 2 * Math.PI * R;
+  let off = 0;
+  const arcs = segs
+    .map((s) => {
+      const len = (s.v / total) * C;
+      const arc = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${s.c}" stroke-width="17"
+        stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"
+        transform="rotate(-90 70 70)"></circle>`;
+      off += len;
+      return arc;
+    })
+    .join('');
+
+  el.innerHTML = `
+    <svg viewBox="0 0 140 140" width="158" height="158" class="donut">
+      ${arcs}
+      <text x="70" y="66" text-anchor="middle" class="dn-v">${fmtShort(total)}</text>
+      <text x="70" y="84" text-anchor="middle" class="dn-l">${key === 'fg' ? '前台总计' : '活跃总计'}</text>
+    </svg>
+    <div class="dlegend">
+      ${segs
+        .map((s) => `<span><i style="background:${s.c}"></i>${s.label}<b>${((s.v / total) * 100).toFixed(0)}%</b></span>`)
+        .join('')}
+    </div>`;
+}
+
+let appsSeq = 0;
+
+async function renderApps(rows, compareLabel = '较昨日同期') {
+  const seq = ++appsSeq; // 图标是异步取的，慢一步的旧渲染不许覆盖新数据
   const key = state.metric;
   const total = rows.reduce((s, r) => s + (key === 'fg' ? r.fg : r.act), 0) || 1;
   if (!rows.length) {
     $('#apps').innerHTML = `<div class="empty">还没有数据。保持程序运行几分钟，这里就会出现你正在用的应用。</div>`;
+    $('#donut').innerHTML = '';
     return;
   }
+  await loadIcons(rows);
+  if (seq !== appsSeq) return;
+
   $('#apps').innerHTML = rows
-    .map((r) => {
+    .map((r, i) => {
       const value = key === 'fg' ? r.fg : r.act;
       const share = (value / total) * 100;
-      const delta = key === 'fg' ? r.deltaPct : r.deltaPct;
-      return `<div class="app-row" data-proc="${r.p}">
-        <div class="avatar">${pretty(r.p).slice(0, 1)}</div>
+      const delta = key === 'fg' ? r.deltaPct : r.actDeltaPct;
+      const icon = iconMap[r.p];
+      const avatar = icon
+        ? `<img src="${icon}" alt="" draggable="false">`
+        : pretty(r.p).slice(0, 1);
+      const color = PALETTE[i % PALETTE.length];
+      return `<div class="app-row" data-proc="${r.p}"
+          title="${pretty(r.p)}｜前台 ${fmt(r.fg)}｜活跃 ${fmt(r.act)}｜占 ${share.toFixed(1)}%">
+        <div class="avatar">${avatar}</div>
         <div class="app-name">${pretty(r.p)}</div>
-        <div class="track"><i style="width:${share.toFixed(1)}%"></i></div>
+        <div class="track"><i style="width:${share.toFixed(1)}%;background:${color}"></i></div>
         <div class="time">${fmt(value)}</div>
         <div class="share">${share.toFixed(1)}%</div>
         <div class="delta-cell">${deltaNode(delta)}</div>
@@ -256,10 +326,40 @@ function renderApps(rows, compareLabel = '较昨日同期') {
     })
     .join('');
 
+  renderDonut(rows, key);
+
   $('#apps').querySelectorAll('.app-row').forEach((row) => {
     row.addEventListener('click', () => openDrawer(row.dataset.proc));
   });
   $('#appsHint').textContent = `${compareLabel} · 点一行看历史`;
+}
+
+/* ---------------- 最近 7 天 ---------------- */
+
+async function renderRecent() {
+  const days = await window.api.recent(7);
+  const max = Math.max(1, ...days.map((d) => d.fg));
+  $('#recent').innerHTML = days
+    .map((d, i) => {
+      const h = d.fg ? Math.max(6, (d.fg / max) * 100) : 3;
+      const actPct = d.fg ? (d.act / d.fg) * 100 : 0;
+      const isToday = i === days.length - 1;
+      return `<button class="wd${isToday ? ' today' : ''}" data-date="${d.date}"
+          title="${d.date} 前台 ${fmt(d.fg)} / 活跃 ${fmt(d.act)}">
+        <span class="wd-bar"><i style="height:${h}%"><b style="height:${actPct}%"></b></i></span>
+        <span class="wd-num">${d.fg ? fmtShort(d.fg) : '—'}</span>
+        <span class="wd-day">${isToday ? '今天' : weekdayCN(d.date)}</span>
+      </button>`;
+    })
+    .join('');
+
+  $('#recent').querySelectorAll('.wd').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const data = await window.api.day(btn.dataset.date);
+      switchView('day', 0);
+      renderDay(data);
+    });
+  });
 }
 
 /* ---------------- 抽屉 ---------------- */
@@ -311,6 +411,8 @@ $('#drawer').addEventListener('click', (e) => {
 function switchView(view, offset = 0) {
   state.view = view;
   state.weekOffset = offset;
+  const recentCard = document.querySelector('#recentCard');
+  if (recentCard) recentCard.classList.toggle('hidden', view !== 'day');
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   document.querySelectorAll('#metricSeg button').forEach((b) => b.classList.toggle('active', b.dataset.metric === state.metric));
 }
@@ -364,3 +466,4 @@ window.api.onWeeklyReport((report) => {
     if (state.view === 'day') refresh();
   }, 15000);
 })();
+

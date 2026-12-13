@@ -6,6 +6,7 @@ const { spawn } = require('node:child_process');
 const SAMPLE_SECONDS = 5;
 const ACTIVE_IDLE_SECONDS = 15; // "碰了鼠标/键盘/触屏" 的判定：空闲小于 15 秒
 const LAUNCH_HIDDEN = process.argv.includes('--hidden'); // 开机自启时静默进托盘
+const SHOT_MODE = process.argv.includes('--screenshot'); // 截图自检：窗口始终不显示，后台渲染后抓图
 
 // 署名与仓库地址：ADDITIONAL-TERMS 要求「让使用者看得见」，所以托盘菜单与面板页脚都放一份
 const REPO_URL = 'https://github.com/neurotracee/screen-ledger';
@@ -188,9 +189,9 @@ function flushDay(key = todayKey) {
 /* ------------------------------------------------------------------ 汇总 */
 
 const fmt = (sec) => {
-  sec = Math.round(sec);
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
+  const totalMin = Math.round(Math.max(0, sec) / 60);  // 先折成分钟再拆，避免出现 60 分
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
   if (h === 0) return `${m} 分钟`;
   return `${h} 小时 ${pad(m)} 分`;
 };
@@ -243,6 +244,7 @@ function appRows(current, previous) {
     .slice(0, 12)
     .map((a) => {
       const prev = previous?.apps[a.p]?.fg ?? 0;
+      const prevAct = previous?.apps[a.p]?.act ?? 0;
       return {
         p: a.p,
         fg: a.fg,
@@ -251,6 +253,7 @@ function appRows(current, previous) {
         actShare: current.act ? (a.act / current.act) * 100 : 0,
         deltaSec: previous ? a.fg - prev : null,
         deltaPct: previous ? pct(a.fg, prev) : null,
+        actDeltaPct: previous ? pct(a.act, prevAct) : null,
       };
     });
 }
@@ -409,11 +412,12 @@ function startSidecar() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1180,
-    height: 820,
+    width: SHOT_MODE ? 1400 : 1180,
+    height: SHOT_MODE ? 1180 : 820,
     minWidth: 900,
     minHeight: 640,
     show: false,
+    paintWhenInitiallyHidden: true,
     backgroundColor: '#0f1117',
     autoHideMenuBar: true,
     title: '屏幕时间账本',
@@ -422,7 +426,7 @@ function createWindow() {
   });
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   mainWindow.once('ready-to-show', () => {
-    if (!LAUNCH_HIDDEN) mainWindow.show();
+    if (!LAUNCH_HIDDEN && !SHOT_MODE) mainWindow.show();
   });
   // 保活：渲染进程崩溃就自己拉起来，不让它变白窗或静默退出
   mainWindow.webContents.on('render-process-gone', () => {
@@ -489,6 +493,79 @@ function createTray() {
   tray.on('click', () => (mainWindow.isVisible() ? mainWindow.hide() : mainWindow.show()));
 }
 
+/* ------------------------------------------------------------------ 应用图标 */
+
+// 用进程名反查 exe 路径，再让 Electron 取系统图标；结果按进程名缓存，一个进程只查一次
+const iconCache = new Map();
+const { execFileSync } = require('node:child_process');
+
+const exeCache = new Map();
+
+// 批量解析进程名 → exe 路径。逐个查要走十几次 PowerShell，图标会晚到好几秒，界面先画一半再跳变
+function exePathsOf(procs) {
+  const todo = [...new Set(procs)].filter(
+    (p) => !exeCache.has(p) && p !== 'electron' && p !== 'screen-ledger',
+  );
+  if (todo.length) {
+    try {
+      const list = todo.map((p) => `'${String(p).replace(/'/g, "''")}'`).join(',');
+      const script = [
+        `$names=@(${list})`,
+        "$appRoots=@('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths')",
+        '$all=Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path }',
+        'foreach($n in $names){',
+        '  $p=($all | Where-Object { $_.ProcessName -ieq $n } | Select-Object -First 1).Path',
+        '  if(-not $p){',
+        '    foreach($root in $appRoots){',
+        '      $k=Get-ChildItem $root -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -ieq ($n+".exe") } | Select-Object -First 1',
+        "      if($k){ $v=(Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue).'(default)'; if($v){ $p=$v; break } }",
+        '    }',
+        '  }',
+        '  if(-not $p){ $p=($all | Where-Object { $_.ProcessName -like ($n+"*") } | Select-Object -First 1).Path }',
+        '  "$n|$p"',
+        '}',
+      ].join('\n');
+      const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+        encoding: 'utf8',
+        timeout: 20000,
+        windowsHide: true,
+      });
+      for (const line of out.split(/\r?\n/)) {
+        const i = line.indexOf('|');
+        if (i > 0) exeCache.set(line.slice(0, i), line.slice(i + 1).trim() || null);
+      }
+    } catch {
+      /* 查不到就走首字母兜底 */
+    }
+    for (const p of todo) if (!exeCache.has(p)) exeCache.set(p, null);
+  }
+  const out = {};
+  for (const p of procs) {
+    out[p] = p === 'electron' || p === 'screen-ledger' ? process.execPath : exeCache.get(p) || null;
+  }
+  return out;
+}
+
+function exePathOf(proc) {
+  return exePathsOf([proc])[proc];
+}
+
+async function iconFor(proc) {
+  if (iconCache.has(proc)) return iconCache.get(proc);
+  let url = null;
+  const exe = exePathOf(proc);
+  if (exe) {
+    try {
+      const img = await app.getFileIcon(exe, { size: 'normal' });
+      if (!img.isEmpty()) url = img.toDataURL();
+    } catch {
+      /* 取不到图标就退回首字母 */
+    }
+  }
+  iconCache.set(proc, url);
+  return url;
+}
+
 /* ------------------------------------------------------------------ IPC */
 
 ipcMain.handle('day', (_e, key) => dayReport(key || dateKey(new Date())));
@@ -501,8 +578,28 @@ ipcMain.handle('settings', () => ({
   sampleSeconds: SAMPLE_SECONDS,
   autostart: config.autostart !== false,
 }));
-ipcMain.handle('open-data', () => shell.openPath(DATA_DIR));
-ipcMain.handle('open-repo', () => shell.openExternal(REPO_URL));
+ipcMain.handle('recent', (_e, days) => {
+  const n = Math.max(1, Math.min(31, days || 7));
+  const out = [];
+  const now = new Date();
+  for (let i = n - 1; i >= 0; i -= 1) {
+    const key = dateKey(addDays(now, -i));
+    const cutoff = i === 0 ? now.getHours() + 1 : 24;
+    const s = sumRange(key, key, cutoff);
+    out.push({ date: key, fg: s.fg, act: s.act });
+  }
+  return out;
+});
+
+ipcMain.handle('app-icons', async (_e, procs) => {
+  const names = procs || [];
+  exePathsOf(names); // 一次性批量解析，避免每个进程单开一次 PowerShell
+  const out = {};
+  for (const p of names) out[p] = await iconFor(p);
+  return out;
+});
+
+ipcMain.handle('open-data', () => shell.openPath(DATA_DIR));ipcMain.handle('open-repo', () => shell.openExternal(REPO_URL));
 ipcMain.handle('about', () => ({
   name: '屏幕时间账本',
   repo: REPO_URL,
@@ -515,8 +612,10 @@ ipcMain.handle('refresh', () => {
 
 /* ------------------------------------------------------------------ 生命周期 */
 
-app.requestSingleInstanceLock();
-app.on('second-instance', () => mainWindow?.show());
+if (!SHOT_MODE) {
+  app.requestSingleInstanceLock();
+  app.on('second-instance', () => mainWindow?.show());
+}
 
 app.whenReady().then(() => {
   ingestRaw();
@@ -529,13 +628,21 @@ app.whenReady().then(() => {
   if (process.argv.includes('--screenshot')) {
     const viewArg = process.argv.find((a) => a.startsWith('--shot-view='));
     const view = viewArg ? viewArg.split('=')[1] : 'day';
+    const dateArg = process.argv.find((a) => a.startsWith('--shot-date='));
+    const shotDate = dateArg ? dateArg.split('=')[1] : null;
     setTimeout(async () => {
       try {
-        if (view !== 'day') {
+        if (shotDate && view === 'day') {
+          const rep = dayReport(shotDate);
+          await mainWindow.webContents.executeJavaScript(
+            `switchView('day', 0); renderDay(${JSON.stringify(rep)});`,
+          );
+          await new Promise((r) => setTimeout(r, 3000));
+        } else if (view !== 'day') {
           await mainWindow.webContents.executeJavaScript(
             `switchView('${view}', 0); refresh();`,
           );
-          await new Promise((r) => setTimeout(r, 900));
+          await new Promise((r) => setTimeout(r, 3000));
         }
         const image = await mainWindow.webContents.capturePage();
         fs.writeFileSync(path.join(__dirname, `shot-${view}.png`), image.toPNG());
@@ -566,5 +673,6 @@ app.on('before-quit', () => {
   flushDay();
   sidecar?.kill();
 });
+
 
 

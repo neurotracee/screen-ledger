@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-day.png" width="100%" alt="屏幕时间账本：今日面板，双口径 KPI、24 小时分布与应用占用榜">
+  <img src="docs/img/hero-zh.png" width="100%" alt="屏幕时间账本主视觉：左侧标题与三个卖点，右侧笔记本外壳里是真实的今日面板">
 </p>
 
 <h3 align="center">只记前台 · 双口径计时 · 全程离线</h3>
@@ -271,16 +271,38 @@ GNU General Public License for more details.
 - **提改进 / 提代码**：开 Issue 或 PR 都行；PR 请说明改的是口径还是界面，口径改动需要有对应的数据样例。
 - **回复可能不快**：看到了会处理，没回不代表没看见，也不代表被否掉。
 
+## 相比参考项目，这一版多了什么
+
+思路借了 [ActivityWatch](https://github.com/ActivityWatch/activitywatch)（AFK 判定、时间线记法）和 Backglance（日/周呈现方式），但代码是重写的，形态也从「服务端 + 浏览器面板」换成了一个桌面程序。差别主要在这几处：
+
+| 维度 | ActivityWatch / Backglance | 屏幕时间账本 |
+| --- | --- | --- |
+| 装完能不能直接用 | watcher + server + 浏览器面板三件套，还要自己起服务 | 一个 Electron 进程，双击就计时，没有服务端 |
+| 计时口径 | 记录所有活动窗口，事后靠 AFK 过滤 | 只认前台窗口；托盘、最小化、被遮挡当场就不计 |
+| 两套数字 | 只有「在不在桌前」 | 前台时长与活跃输入并排，两套百分比、两套排行，一键切换 |
+| 周报 | 无自动周报 | 每周一弹上周（周一到周日，带年月日）总时长 + 环比百分比 |
+| 应用图标 | 不抓系统图标 | 按 exe 反查系统图标并缓存，榜上是真图标 |
+| 保活 | 崩了要自己重启 | 开机自启 + 托盘常驻 + 看门狗三层兜底 |
+| 存储 | 独立数据库文件 | 一天一个 JSON，能直接看、直接删 |
+| 许可 | MPL-2.0 | GPL-3.0，另附署名条款 |
+
+**几个自己觉得值得一提的点：**
+
+- **「碰过才算」的活跃口径。** 15 秒内有键鼠/触屏输入才算活跃，把「挂着窗口去吃饭」和「真的在用」分开，这是手机屏幕使用时间给不了的信息。
+- **周报不用自己记。** 周一自动弹，日期写死到「2026-12-07 — 2026-12-13」这种程度，涨跌直接给百分比。
+- **一层层钻得下去。** 本周七天横条 → 点某天看当天 24 小时 → 点某个应用看它近 14 天的曲线和每日涨跌。
+- **零依赖、零账号、零上传。** 不装数据库、不连网、不读屏幕内容，数据只在本机。
+
 ---
 
 <a id="english"></a>
 
-# Screen Ledger
+# Screen Ledger# Screen Ledger
 
 **English** | [中文](#top-zh)
 
 <p align="center">
-  <img src="docs/screenshot-day.png" width="100%" alt="Screen Ledger: today view with dual metrics, 24-hour chart and per-app ranking">
+  <img src="docs/img/hero-zh.png" width="100%" alt="Screen Ledger: hero image with the real today panel inside a laptop shell">
 </p>
 
 <p align="center">
@@ -358,6 +380,24 @@ No network access at all: no update check, no telemetry, no ads, no account. Dat
 
 GNU General Public License v3.0 (GPL-3.0-only). See [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
 
+## What this adds over the projects it references
+
+The idea borrows from [ActivityWatch](https://github.com/ActivityWatch/activitywatch) (AFK detection, event-style accounting) and Backglance (day/week presentation), but the code is written from scratch and the shape changed from "watcher + server + browser UI" to a single desktop app:
+
+| | ActivityWatch / Backglance | Screen Ledger |
+| --- | --- | --- |
+| Setup | watcher + server + browser dashboard, three pieces | one Electron process, double-click and it counts |
+| What is counted | every active window, AFK filtered afterwards | foreground window only; tray, minimized and covered windows never count |
+| Two numbers | awake vs AFK | foreground time and active-input time, two rankings, one toggle |
+| Weekly report | none built in | pops up every Monday for last Mon–Sun with dates and week-over-week percentage |
+| App icons | not resolved | resolved from the exe and cached, real icons in the ranking |
+| Keep-alive | restart it yourself | autostart + tray + watchdog |
+| Storage | a database | one JSON per day, readable and deletable |
+| License | MPL-2.0 | GPL-3.0 with attribution terms |
+
+Highlights worth calling out: the "touched means active" metric (15 s threshold) separates leaving a window open from actually using it; the Monday report needs no manual bookkeeping; you can drill from this week → one day → one app's 14-day curve; and there is no account, no network, no upload.
+
 ## Maintenance & feedback
 
 Maintained in spare time. Bugs about wrong numbers, missed time or failing restarts come first; polish can wait. Fork freely, no permission needed. Issues: <https://github.com/neurotracee/screen-ledger/issues>. Replies may be slow — unanswered does not mean rejected.
+

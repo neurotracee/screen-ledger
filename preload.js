@@ -10,5 +10,7 @@ contextBridge.exposeInMainWorld('api', {
   openRepo: () => ipcRenderer.invoke('open-repo'),
   about: () => ipcRenderer.invoke('about'),
   refresh: () => ipcRenderer.invoke('refresh'),
+  recent: (days) => ipcRenderer.invoke('recent', days),
+  appIcons: (procs) => ipcRenderer.invoke('app-icons', procs),
   onWeeklyReport: (cb) => ipcRenderer.on('weekly-report', (_e, payload) => cb(payload)),
 });
