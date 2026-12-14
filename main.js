@@ -1055,17 +1055,24 @@ ipcMain.handle('refresh', () => {
 
 /* ------------------------------------------------------------------ 生命周期 */
 
+let hasSingleLock = true;
 if (!SHOT_MODE) {
-  app.requestSingleInstanceLock();
-  app.on('second-instance', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
-  });
+  hasSingleLock = app.requestSingleInstanceLock();
+  if (!hasSingleLock) {
+    // 已有实例在跑：把窗口叫出来，然后本进程直接退出，不再建第二个窗口
+    app.quit();
+  } else {
+    app.on('second-instance', () => {
+      if (!mainWindow) return;
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    });
+  }
 }
 
 app.whenReady().then(() => {
+  if (!hasSingleLock) return;
   ingestRaw();
   syncAutostart();
   ensureToastIdentity();

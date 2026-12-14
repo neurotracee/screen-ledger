@@ -106,7 +106,7 @@
 
     'trend.up': '↑ {pct}%',
     'trend.down': '↓ {pct}%',
-    'trend.none': '—',
+    'trend.none': '无记录',
 
     'tt.bar': '{h}:00 前台 {fg} / 活跃 {act}',
     'tt.recent': '{date} 前台 {fg} / 活跃 {act}',
@@ -277,7 +277,7 @@
 
     'trend.up': '↑ {pct}%',
     'trend.down': '↓ {pct}%',
-    'trend.none': '—',
+    'trend.none': 'no record',
 
     'tt.bar': '{h}:00 foreground {fg} / active {act}',
     'tt.recent': '{date} foreground {fg} / active {act}',
