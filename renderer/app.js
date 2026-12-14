@@ -155,6 +155,11 @@ function applyStatic() {
   document.querySelectorAll('#langSeg button').forEach((b) => {
     b.classList.toggle('on', b.dataset.lang === LANG);
   });
+  const gear = $('#openSettings');
+  if (gear) {
+    gear.title = t('set.title');
+    gear.setAttribute('aria-label', t('set.title'));
+  }
 }
 
 /* ---------------- 今天 ---------------- */
@@ -590,12 +595,25 @@ $('#excludeBuiltin').addEventListener('change', async (e) => {
 
 $('#openSettings').addEventListener('click', () => {
   renderScope();
+  $('#autoCheckSet').checked = state.settings ? state.settings.autoCheck !== false : true;
   $('#setDlg').classList.remove('hidden');
 });
 $('#setClose').addEventListener('click', () => $('#setDlg').classList.add('hidden'));
 $('#setDlg').addEventListener('click', (e) => {
   if (e.target.id === 'setDlg') $('#setDlg').classList.add('hidden');
 });
+
+$('#autoCheckSet').addEventListener('change', async (e) => {
+  await window.api.setAutoCheck(e.target.checked);
+  if (state.settings) state.settings.autoCheck = e.target.checked;
+  $('#autoCheck').checked = e.target.checked;
+});
+
+const repoUrl = () => (state.settings && state.settings.repo) || 'https://github.com/neurotracee/screen-ledger';
+$('#setRepo').addEventListener('click', () => window.api.openUrl(repoUrl()));
+$('#setDiff').addEventListener('click', () =>
+  window.api.openUrl(`${repoUrl()}/blob/main/MODIFICATIONS.md`),
+);
 
 /* ---------------- 检查更新 ---------------- */
 
@@ -604,6 +622,7 @@ let lastUpdate = null;
 function renderUpdate(res) {
   lastUpdate = res;
   const dlg = $('#updateDlg');
+  $('#setDlg').classList.add('hidden');
   const title = $('#updTitle');
   const line = $('#updLine');
   const notes = $('#updNotes');
@@ -788,6 +807,7 @@ window.api.onWeeklyReport((report) => {
   renderScope();
   if (settings.version) $('#verText').textContent = t('side.version', { ver: settings.version });
   $('#autoCheck').checked = settings.autoCheck !== false;
+  $('#autoCheckSet').checked = settings.autoCheck !== false;
 
   const data = await window.api.day();
   renderDay(data);

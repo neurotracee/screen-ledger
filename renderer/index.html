@@ -16,10 +16,16 @@
             <rect x="15.5" y="3.5" width="4.6" height="17.5" rx="2.3" fill="#fff" />
           </svg>
         </div>
-        <div>
+        <div class="brand-text">
           <div class="brand-name" data-i18n="app.name">屏幕时间账本</div>
           <div class="brand-sub" data-i18n="app.tagline">只记账，不上云</div>
         </div>
+        <button id="openSettings" class="gear" aria-label="设置" title="设置">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.1" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
       </div>
 
       <nav class="nav">
@@ -35,18 +41,11 @@
       </nav>
 
       <div class="side-foot">
-        <div class="lang-seg" id="langSeg" role="group" aria-label="Language">
-          <button type="button" data-lang="zh" class="on">中文</button>
-          <button type="button" data-lang="en">English</button>
-        </div>
-        <button id="openData" class="ghost" data-i18n="side.openData">打开数据目录</button>
-        <button id="openSettings" class="ghost" data-i18n="side.settings">统计设置</button>
         <p class="hint">
           <span data-i18n="side.hint1">每 5 秒记录一次前台窗口</span><br />
           <span data-i18n="side.hint2">空闲超过 15 秒不计入「活跃」</span>
         </p>
         <div class="upd-line">
-          <button id="checkUpdate" class="ghost small" data-i18n="side.check">检查更新</button>
           <span class="ver" id="verText">v0.1.0</span>
         </div>
         <button id="openRepo" class="repo-link" data-i18n="side.repo">开源仓库 · GPL-3.0</button>
@@ -145,35 +144,63 @@
     </div>
 
     <div id="setDlg" class="modal hidden">
-      <div class="modal-card">
+      <div class="modal-card set-card">
         <div class="modal-head">
-          <h3 data-i18n="set.title">统计设置</h3>
-          <button id="setClose" class="ghost" data-i18n="upd.close">关闭</button>
+          <h3 data-i18n="set.title">设置</h3>
+          <button id="setClose" class="ghost" data-i18n="set.done">完成</button>
         </div>
-        <p class="sub" data-i18n="set.sub">原始流水一条不少，这里只是决定哪些进程不进汇总。</p>
 
-        <div class="set-group">
+        <div class="set-grid">
+          <div class="set-group">
+            <h4 data-i18n="set.lang">界面语言</h4>
+            <div class="lang-seg wide" id="langSeg" role="group" aria-label="Language">
+              <button type="button" data-lang="zh" class="on">中文</button>
+              <button type="button" data-lang="en">English</button>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <h4 data-i18n="set.update">更新</h4>
+            <label class="chk big">
+              <input type="checkbox" id="autoCheckSet" />
+              <span data-i18n="set.auto">启动时自动检查更新</span>
+            </label>
+            <button id="checkUpdate" class="ghost" data-i18n="side.check">检查更新</button>
+          </div>
+
+          <div class="set-group">
+            <h4 data-i18n="set.data">数据</h4>
+            <button id="openData" class="ghost" data-i18n="side.openData">打开数据目录</button>
+            <p class="set-note" data-i18n="set.dataNote">一天一个 JSON，删掉即清零，不上传。</p>
+          </div>
+
+          <div class="set-group about">
+            <h4 data-i18n="set.about">关于</h4>
+            <button id="setRepo" class="link-btn">github.com/neurotracee/screen-ledger</button>
+            <button id="setDiff" class="link-btn" data-i18n="set.diff">与原版的差异：保留 / 删除 / 新增</button>
+            <p class="set-note" data-i18n="set.diffNote">逐版说明见 Releases。</p>
+          </div>
+        </div>
+
+        <div class="set-group wide">
+          <h4 data-i18n="set.scope">统计范围</h4>
+          <p class="set-note" data-i18n="set.sub">原始流水一条不少，这里只决定哪些进程不进汇总。</p>
           <label class="chk big">
             <input type="checkbox" id="excludeSystem" />
             <span data-i18n="set.sys">排除系统组件</span>
           </label>
-          <p class="set-note" data-i18n="set.sysNote">桌面壳、输入法框架、搜索与开始菜单这些进程，一直前台但不算在用软件。</p>
           <div class="chips" id="sysChips"></div>
-        </div>
-
-        <div class="set-group">
           <label class="chk big">
             <input type="checkbox" id="excludeBuiltin" />
             <span data-i18n="set.builtin">排除 Windows 自带应用</span>
           </label>
-          <p class="set-note" data-i18n="set.builtinNote">资源管理器、Windows 终端、记事本这类自带应用，嫌占榜就勾上。</p>
           <div class="chips" id="builtinChips"></div>
-        </div>
-
-        <div class="set-group">
-          <h4 data-i18n="set.manual">手动排除</h4>
-          <p class="set-note" data-i18n="set.manualNote">在应用抽屉里点「不统计这个应用」就会加到这里，点 × 恢复统计。</p>
+          <p class="set-note" data-i18n="set.manualNote">手动排除在应用抽屉里点「不统计这个应用」加进来，点 × 恢复统计。</p>
           <div class="chips" id="manualChips"></div>
+          <p class="set-note tiny2">
+            <span data-i18n="side.credit1">指导作者：项目创作时为初中生</span>
+            <span data-i18n="side.credit2">· 豆包工作任务 × DeepSeek-V4.1-Flash</span>
+          </p>
         </div>
       </div>
     </div>

@@ -1057,7 +1057,12 @@ ipcMain.handle('refresh', () => {
 
 if (!SHOT_MODE) {
   app.requestSingleInstanceLock();
-  app.on('second-instance', () => mainWindow?.show());
+  app.on('second-instance', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
 }
 
 app.whenReady().then(() => {
@@ -1123,7 +1128,7 @@ app.whenReady().then(() => {
         // 只为截图演示设置弹窗，不改任何配置
         if (process.argv.includes('--shot-settings')) {
           await mainWindow.webContents.executeJavaScript(
-            `document.querySelector('#openSettings').click()`,
+            `(()=>{try{document.querySelector('#openSettings').click()}catch(e){}})()`,
           );
           // 隐藏窗口时 fixed 遮罩层不进合成帧，截图前临时把窗口显示出来再抓
           mainWindow.showInactive();

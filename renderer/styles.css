@@ -338,3 +338,60 @@ button.chip:hover { border-color: #d5d9e8; background: #fff; }
   .dlegend { width: auto; flex: 1; }
 }
 
+
+/* ---------------- 设置齿轮与统一设置面板 ---------------- */
+
+.brand-text { flex: 1; min-width: 0; }
+.gear {
+  flex: 0 0 auto; width: 30px; height: 30px; padding: 0;
+  border: 1px solid transparent; border-radius: 9px;
+  background: transparent; color: #8a90a2; cursor: pointer;
+  display: grid; place-items: center;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.gear:hover { color: #5b6172; background: #fff; border-color: #e6e8f2; }
+.gear:active { transform: translateY(0.5px); }
+.gear:focus-visible { outline: 2px solid rgba(108, 92, 231, .35); outline-offset: 1px; }
+
+.set-card { width: 560px; max-height: 84vh; }
+.lang-seg.wide { display: flex; width: 100%; align-self: stretch; }
+.lang-seg.wide button { flex: 1; padding: 8px 10px; font-size: 12.5px; }
+.chk.big { display: flex; margin-top: 10px; }
+.link-btn {
+  display: block; border: 0; background: transparent; cursor: pointer; padding: 0;
+  margin-top: 4px; font-size: 11.5px; color: var(--purple);
+  text-align: left; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px;
+}
+.link-btn:hover { color: #5a4bd6; }
+.set-note.tiny2 { font-size: 10.5px; color: #b3b8c4; margin-top: 12px; }
+.set-group.about { padding-bottom: 4px; }
+/* ---------------- 齿轮按钮与统一设置 ---------------- */
+
+.brand-text { min-width: 0; flex: 1; }
+.gear {
+  width: 30px; height: 30px; flex: 0 0 30px;
+  border: 1px solid #e6e8f2; border-radius: 10px;
+  background: #fff; color: #8b91a4;
+  display: grid; place-items: center; cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.gear:hover { color: var(--purple); border-color: #d9ddf0; background: #fafbff; }
+.gear:focus-visible { outline: 2px solid rgba(124, 108, 255, 0.35); outline-offset: 2px; }
+
+.lang-seg.wide { display: flex; width: 100%; margin-top: 8px; }
+.lang-seg.wide button { flex: 1; padding: 8px 10px; font-size: 12px; }
+
+.set-card { width: 560px; }
+.set-group .ghost { margin-top: 8px; }
+.link-btn {
+  display: block; border: 0; background: transparent; cursor: pointer;
+  padding: 3px 0; font-size: 12px; color: var(--purple); text-align: left;
+}
+.link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.set-note.tiny2 { font-size: 10.5px; color: #b3b8c4; margin-top: 12px; line-height: 1.5; }
+
+.set-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; row-gap: 16px; }
+.set-grid .set-group { margin-top: 0; padding-top: 0; border-top: 0; }
+.set-group.wide { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.set-grid .link-btn { font-size: 11.5px; }
+.set-card { max-height: 84vh; overflow-y: auto; }

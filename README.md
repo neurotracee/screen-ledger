@@ -95,25 +95,25 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 
 ## 下载与安装
 
-**首个版本已发布**（[Releases](https://github.com/neurotracee/screen-ledger/releases/latest)），Windows 10 / 11 x64 直接下载免安装包：
+<p align="center">
+  <a href="https://github.com/neurotracee/screen-ledger/releases/latest"><img alt="下载免安装版" src="https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%E5%85%8D%E5%AE%89%E8%A3%85%E7%89%88-Windows%2010%20%2F%2011%20x64-5B6CFF?style=for-the-badge&labelColor=1E293B"></a>
+</p>
 
-- `ScreenLedger-1.0.0.0-win-x64-portable.zip` —— 解压即用，双击 `ScreenLedger.exe`。不需要安装、不写系统目录；卸载就是删掉文件夹（数据在 `%APPDATA%\screen-ledger`，要清空另删）。
+打开上面这个按钮就是最新版的 Release 页，Windows 10 / 11 x64 只提供一个包：
+
+- **`ScreenLedger-…-win-x64-portable.zip`** —— 解压后是一个叫「屏幕时间账本」的文件夹，**里面第一层就是 `ScreenLedger.exe`**，双击它就开始计时，不用安装、不用自己打包。
+- 文件夹里附了一份 `使用说明.txt`，写了解压、开机自启和看门狗三条命令，照着抄即可。
 - 第一次运行 Windows 可能会弹「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可；这是没有代码签名的正常提示。
 
-想从源码跑（改代码 / 自己打包）：需要 Node.js 18+（开发时用的是 v22）。
+**给开发者**：从源码跑或自己打包，需要 Node.js 18+（开发时用的是 v22）。
 
 ```powershell
 git clone https://github.com/neurotracee/screen-ledger.git
 cd screen-ledger
 npm install
-npm start
-```
+npm start               # 源码运行
 
-自己打包便携版（就是上面那个 zip 的做法）：
-
-```powershell
-npm install
-npm run dist            # 产物在 dist\ScreenLedger-win32-x64
+npm run dist            # 打便携版，产物在 dist\ScreenLedger-win32-x64
 ```
 
 跑起来之后，建议把下面两件事做完（不做也能用，只是重启后不自动开）：
@@ -329,33 +329,14 @@ GNU General Public License for more details.
 - **回复可能不快**：看到了会处理，没回不代表没看见，也不代表被否掉。
 
 ## 相比参考项目，这一版多了什么
+## 和原版的关系
 
-思路借了 [ActivityWatch](https://github.com/ActivityWatch/activitywatch)（AFK 判定、时间线记法）和 Backglance（日/周呈现方式），但代码是重写的，形态也从「服务端 + 浏览器面板」换成了一个桌面程序。差别主要在这几处：
+这个程序不是任何仓库的 fork。思路参考了 [ActivityWatch](https://github.com/ActivityWatch/activitywatch)（AFK 判定、时间线记法）和 Backglance（日/周呈现方式），代码全部重写，形态也从「服务端 + 浏览器面板」换成了一个桌面程序。
 
-| 维度 | ActivityWatch / Backglance | 屏幕时间账本 |
-| --- | --- | --- |
-| 装完能不能直接用 | watcher + server + 浏览器面板三件套，还要自己起服务 | 一个 Electron 进程，双击就计时，没有服务端 |
-| 计时口径 | 记录所有活动窗口，事后靠 AFK 过滤 | 只认前台窗口；托盘、最小化、被遮挡当场就不计 |
-| 两套数字 | 只有「在不在桌前」 | 前台时长与活跃输入并排，两套百分比、两套排行，一键切换 |
-| 周报 | 无自动周报 | 每周一弹上周（周一到周日，带年月日）总时长 + 环比百分比 |
-| 应用图标 | 不抓系统图标 | 按 exe 用系统接口取图标并缓存，榜上是软件自己的图标 |
-| 统计范围 | 全记，事后自己归类 | 系统组件 / Windows 自带应用两组开关，外加单个应用手动排除 |
-| 保活 | 崩了要自己重启 | 开机自启 + 托盘常驻 + 看门狗三层兜底 |
-| 界面语言 | 只有英文 | 简体中文 / English 双语文案，跟随系统或手动切 |
-| 检查更新 | 自己去仓库翻 | 面板 / 托盘一键查，双通道 + 下载域名白名单（逻辑来自同作者的 PDF 工具） |
-| 存储 | 独立数据库文件 | 一天一个 JSON，能直接看、直接删 |
-| 许可 | MPL-2.0 | GPL-3.0，另附署名条款 |
+保留了它们的本地优先与「碰了才算活跃」的取舍，去掉了服务端、浏览器面板和数据库，新增了双口径并排、周一自动周报、双语界面、检查更新、真实应用图标和统计范围。
 
-**几个自己觉得值得一提的点：**
-
-- **「碰过才算」的活跃口径。** 15 秒内有键鼠/触屏输入才算活跃，把「挂着窗口去吃饭」和「真的在用」分开，这是手机屏幕使用时间给不了的信息。
-- **周报不用自己记。** 周一自动弹，日期写死到「2026-12-07 — 2026-12-13」这种程度；第一行讲活跃输入、第二行讲前台含挂机，各自给与上周的百分比涨跌。
-- **图标是真图标，不是首字母色块。** 采集时顺手记下 exe 路径，界面按它调系统接口取图标——豆包、Edge、Word、VLC 都是软件自己的图标。
-- **哪些不算，由你说。** 系统壳进程和 Windows 自带应用默认不计，嫌占榜就在「统计设置」里关开关，或在应用抽屉里单个排除；原始流水不动，随时能找回来。
-- **一层层钻得下去。** 本周七天横条 → 点某天看当天 24 小时 → 点某个应用看它近 14 天的曲线和每日涨跌。
-- **双语不是贴一层皮。** 日期、星期、时长写法、对比标签、应用名、托盘菜单、系统通知全都跟着换，不是只把按钮标题翻一下。
-- **检查更新只读公开版本号。** 复用 PDF 隐私打码工具的容错与白名单：限流、断网、没发版都有明确说法，不会卡住界面，也不会把你送去陌生域名下载。
-- **零依赖、零账号、零上传。** 不装数据库、不读屏幕内容，数据只在本机；联网只发生在你主动查更新的时候。
+- 逐项清单（保留 / 删除 / 新增）：[MODIFICATIONS.md](MODIFICATIONS.md)
+- 每一版具体改了什么：[Releases](https://github.com/neurotracee/screen-ledger/releases)
 
 ---
 
@@ -445,25 +426,30 @@ Available from the sidebar button and the tray menu. The logic is ported from th
 - Can be turned off: "check at launch" lives in the dialog (`autoCheck`), and "skip this version" records `updDismissed` so the same version stops nagging.
 
 ## Download & install
+## Download & install
 
-The first release is out ([Releases](https://github.com/neurotracee/screen-ledger/releases/latest)). Windows 10 / 11 x64 gets a portable build — no installer needed:
+<p align="center">
+  <a href="https://github.com/neurotracee/screen-ledger/releases/latest"><img alt="Download portable build" src="https://img.shields.io/badge/%E2%AC%87%20Download%20portable-Windows%2010%20%2F%2011%20x64-5B6CFF?style=for-the-badge&labelColor=1E293B"></a>
+</p>
 
-- `ScreenLedger-1.0.0.0-win-x64-portable.zip` — unzip, run `ScreenLedger.exe`. Nothing is installed, nothing is written outside the app folder; to remove it, delete the folder (data lives in `%APPDATA%\screen-ledger` and is deleted separately).
+The button above opens the current release page. Windows 10 / 11 x64 gets one package:
+
+- **`ScreenLedger-…-win-x64-portable.zip`** — unzip and you get a folder named 「屏幕时间账本」 whose **first level is `ScreenLedger.exe`**: double-click it and tracking starts. No installer, no build step.
+- A `使用说明.txt` inside covers unzipping, autostart and the watchdog in three copy-paste commands.
 - The first launch may show "Windows protected your PC" — choose **More info → Run anyway**; that is the normal prompt for an unsigned build.
 
-Running from source (to modify code or build it yourself) needs Node.js 18+ (developed on v22):
+**For developers**: running from source or building needs Node.js 18+ (developed on v22).
 
 ```powershell
 git clone https://github.com/neurotracee/screen-ledger.git
 cd screen-ledger
 npm install
-npm start
+npm start               # run from source
 ```
 
-Building the same portable bundle yourself:
+Building the portable bundle yourself:
 
 ```powershell
-npm install
 npm run dist            # output in dist\ScreenLedger-win32-x64
 ```
 
@@ -511,25 +497,15 @@ No network access in normal use: no telemetry, no ads, no account. The only outb
 
 GNU General Public License v3.0 (GPL-3.0-only). See [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
 
-## What this adds over the projects it references
+## Relation to the original projects
 
-The idea borrows from [ActivityWatch](https://github.com/ActivityWatch/activitywatch) (AFK detection, event-style accounting) and Backglance (day/week presentation), but the code is written from scratch and the shape changed from "watcher + server + browser UI" to a single desktop app:
+This is not a fork of any repository. The idea borrows from [ActivityWatch](https://github.com/ActivityWatch/activitywatch) (AFK detection, event-style accounting) and Backglance (day/week presentation), but the code is written from scratch and the shape changed from "watcher + server + browser UI" to a single desktop app.
 
-| | ActivityWatch / Backglance | Screen Ledger |
-| --- | --- | --- |
-| Setup | watcher + server + browser dashboard, three pieces | one Electron process, double-click and it counts |
-| What is counted | every active window, AFK filtered afterwards | foreground window only; tray, minimized and covered windows never count |
-| Two numbers | awake vs AFK | foreground time and active-input time, two rankings, one toggle |
-| Weekly report | none built in | pops up every Monday for last Mon–Sun with dates and week-over-week percentage |
-| App icons | not resolved | resolved from the executable through the system API and cached, real icons in the ranking |
-| Tracking scope | logs everything, classify later | system-component and Windows-built-in switches plus per-app exclusions |
-| Keep-alive | restart it yourself | autostart + tray + watchdog |
-| Interface language | English only | full Chinese / English strings, follows the system or switched by hand |
-| Update check | browse the repo yourself | one click in the panel or tray, two channels plus a download-domain allow-list (ported from the same author's PDF tool) |
-| Storage | a database | one JSON per day, readable and deletable |
-| License | MPL-2.0 | GPL-3.0 with attribution terms |
+What carried over: local-first storage and the "touched means active" rule. What went away: the server, the browser dashboard and the database. What is new: the two metrics side by side, the Monday report, the bilingual layer, the update check, real app icons and the tracking scope.
 
-Highlights worth calling out: the "touched means active" metric (15 s threshold) separates leaving a window open from actually using it; the Monday report leads with active input and follows with foreground time, each carrying its own week-over-week percentage; the ranking shows the apps' own icons, resolved from the executable; system shell processes and Windows built-in apps can be skipped with two switches, and any single app can be excluded without touching the raw data; you can drill from this week → one day → one app's 14-day curve; the bilingual layer is not skin-deep (dates, durations, labels and notifications all translate); the update check reuses the PDF tool's retry, rate-limit and domain-allow-list design, so it fails loudly instead of silently or dangerously; and there is no account and no upload.
+- Item-by-item list (kept / removed / added): [MODIFICATIONS.md](MODIFICATIONS.md)
+- What changed in each release: [Releases](https://github.com/neurotracee/screen-ledger/releases)
+
 
 ## Maintenance & feedback
 
