@@ -102,12 +102,16 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 打开上面这个按钮就是最新版的 Release 页，Windows 10 / 11 x64 只提供一个包：
 
 - **`ScreenLedger-…-win-x64-portable.zip`** —— 解压后是一个叫「屏幕时间账本」的文件夹，**里面第一层就是 `ScreenLedger.exe`**，双击它就开始计时，不用安装、不用自己打包。
+- **先解压到硬盘再运行**（例如 `D:\软件\`）。直接在压缩包预览窗口里双击 exe，Windows 会先把程序解到临时目录，开机自启和看门狗记下的是临时路径，重启后失效。
 - 文件夹里附了一份 `使用说明.txt`，写了解压、开机自启和看门狗三条命令，照着抄即可。
+- 压缩包内的文件名用 UTF-8 存储，macOS / Linux / 7-Zip / 英文版 Windows 解压都不会把「屏幕时间账本」显示成乱码。
+- 想要桌面快捷方式：右键 `ScreenLedger.exe` →「发送到」→「桌面快捷方式」。exe 内置 16/24/32/48/64/128/256 六档高清图标，四角透明、内容按画布 92% 居中，和系统图标同宽，不会出现黑边或“小一圈”。
+- 如果快捷方式/任务栏显示成白纸图标，是资源管理器图标缓存没刷新：任务管理器里重启「Windows 资源管理器」，或执行 `ie4uinit.exe -show`。
 - 第一次运行 Windows 可能会弹「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可；这是没有代码签名的正常提示。
 
 国内下载不动 GitHub 的话，用 Gitee 镜像，附件是同一个包：[gitee.com/bio234/screen-ledger/releases/latest](https://gitee.com/bio234/screen-ledger/releases/latest)。软件里的「检查更新」中文界面会先走 Gitee。
 
-**Gitee 只放最新版附件**（那边单个附件上限 100 MB，只够放一个包）。想看历代旧版和完整更新记录，去 [GitHub Releases](https://github.com/neurotracee/screen-ledger/releases)；Gitee 上保留 Release 文字，附件只留当前最新那一份。
+**Gitee 只放最新版附件**（那边单个附件上限 100 MiB，只够放一个包）。想看历代旧版和完整更新记录，去 [GitHub Releases](https://github.com/neurotracee/screen-ledger/releases)；Gitee 上保留 Release 文字，附件只留当前最新那一份。
 
 ## 代码签名政策 · Code signing policy
 
@@ -449,12 +453,16 @@ Available from the sidebar button and the tray menu. The logic is ported from th
 The button above opens the current release page. Windows 10 / 11 x64 gets one package:
 
 - **`ScreenLedger-…-win-x64-portable.zip`** — unzip and you get a folder named 「屏幕时间账本」 whose **first level is `ScreenLedger.exe`**: double-click it and tracking starts. No installer, no build step.
+- **Unzip to a real folder first** (e.g. `D:\Apps\`). Double-clicking the exe from inside the zip preview makes Windows extract to a temp folder, so autostart and the watchdog would record a temp path that dies on reboot.
 - A `使用说明.txt` inside covers unzipping, autostart and the watchdog in three copy-paste commands.
+- Archive entry names are stored as UTF-8, so the Chinese folder name does not turn into mojibake on macOS, Linux, 7-Zip or an English Windows install.
+- Want a desktop shortcut? Right-click `ScreenLedger.exe` → **Send to → Desktop (create shortcut)**. The exe carries 16/24/32/48/64/128/256 px icons with transparent corners and content centred at 92% of the canvas, so it matches system icons in size — no black frame, no "smaller than its neighbours" look.
+- If a shortcut or the taskbar shows a blank-page icon, that is the Explorer icon cache: restart "Windows Explorer" in Task Manager, or run `ie4uinit.exe -show`.
 - The first launch may show "Windows protected your PC" — choose **More info → Run anyway**; that is the normal prompt for an unsigned build.
 
 If GitHub downloads are slow, the Gitee mirror carries the identical package: [gitee.com/bio234/screen-ledger/releases/latest](https://gitee.com/bio234/screen-ledger/releases/latest).
 
-**The Gitee mirror keeps the latest attachment only** — its per-file upload limit is 100 MB, which fits one package. For older versions and the full release history, use [GitHub Releases](https://github.com/neurotracee/screen-ledger/releases); the Gitee side keeps the release notes but only the current file.
+**The Gitee mirror keeps the latest attachment only** — its per-file upload limit is 100 MiB, which fits one package. For older versions and the full release history, use [GitHub Releases](https://github.com/neurotracee/screen-ledger/releases); the Gitee side keeps the release notes but only the current file.
 
 ## Code signing policy
 

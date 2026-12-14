@@ -58,3 +58,6 @@ try {
 }
 $mb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Output "zip: $zip ($mb MB)"
+
+# 收尾自检：体积上限、UTF-8 文件名、debug.log、ico 七档尺寸与四角透明、内容占比
+& (Join-Path $PSScriptRoot 'verify-package.ps1') -Zip $zip
