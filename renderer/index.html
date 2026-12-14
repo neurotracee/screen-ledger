@@ -40,6 +40,7 @@
           <button type="button" data-lang="en">English</button>
         </div>
         <button id="openData" class="ghost" data-i18n="side.openData">打开数据目录</button>
+        <button id="openSettings" class="ghost" data-i18n="side.settings">统计设置</button>
         <p class="hint">
           <span data-i18n="side.hint1">每 5 秒记录一次前台窗口</span><br />
           <span data-i18n="side.hint2">空闲超过 15 秒不计入「活跃」</span>
@@ -113,7 +114,10 @@
             <h3 id="drawerTitle">应用</h3>
             <p id="drawerSub" class="sub"></p>
           </div>
-          <button id="drawerClose" class="ghost" data-i18n="drawer.close">关闭</button>
+          <div class="drawer-actions">
+            <button id="drawerExclude" class="ghost small" data-i18n="drawer.exclude">不统计这个应用</button>
+            <button id="drawerClose" class="ghost" data-i18n="drawer.close">关闭</button>
+          </div>
         </div>
         <div id="drawerBody"></div>
       </div>
@@ -136,6 +140,40 @@
             <button id="updSkip" class="ghost hidden" data-i18n="upd.skip">这个版本先不提醒</button>
             <button id="updOpen" class="primary hidden" data-i18n="upd.download">打开下载页</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="setDlg" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 data-i18n="set.title">统计设置</h3>
+          <button id="setClose" class="ghost" data-i18n="upd.close">关闭</button>
+        </div>
+        <p class="sub" data-i18n="set.sub">原始流水一条不少，这里只是决定哪些进程不进汇总。</p>
+
+        <div class="set-group">
+          <label class="chk big">
+            <input type="checkbox" id="excludeSystem" />
+            <span data-i18n="set.sys">排除系统组件</span>
+          </label>
+          <p class="set-note" data-i18n="set.sysNote">桌面壳、输入法框架、搜索与开始菜单这些进程，一直前台但不算在用软件。</p>
+          <div class="chips" id="sysChips"></div>
+        </div>
+
+        <div class="set-group">
+          <label class="chk big">
+            <input type="checkbox" id="excludeBuiltin" />
+            <span data-i18n="set.builtin">排除 Windows 自带应用</span>
+          </label>
+          <p class="set-note" data-i18n="set.builtinNote">资源管理器、Windows 终端、记事本这类自带应用，嫌占榜就勾上。</p>
+          <div class="chips" id="builtinChips"></div>
+        </div>
+
+        <div class="set-group">
+          <h4 data-i18n="set.manual">手动排除</h4>
+          <p class="set-note" data-i18n="set.manualNote">在应用抽屉里点「不统计这个应用」就会加到这里，点 × 恢复统计。</p>
+          <div class="chips" id="manualChips"></div>
         </div>
       </div>
     </div>

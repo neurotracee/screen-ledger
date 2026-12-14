@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, shell, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
-const { spawn } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 const { t, normalize: normalizeLang, fromLocale } = require('./renderer/i18n');
 const updater = require('./update');
 
@@ -43,6 +43,9 @@ let config = {
   autoCheck: true,     // 启动时静默查一次更新（关掉就纯手动）
   updateSource: 'auto', // auto / github / gitee（未镜像到 Gitee 时只有 GitHub）
   updDismissed: '',    // 「这个版本先不提醒」记下的版本号
+  excludeSystem: true, // 统计时跳过系统壳进程（ShellHost / TextInputHost / DWM …）
+  excludeBuiltin: true, // 统计时跳过 Windows 自带应用（资源管理器 / 终端 / 记事本 …）
+  excluded: [],        // 用户手动排除的进程名（小写）
 };
 try {
   Object.assign(config, JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')));
@@ -50,6 +53,77 @@ try {
   /* first run */
 }
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf8');
+
+/* ------------------------------------------------------------ 统计范围 */
+
+// 「系统组件」：桌面壳、输入法框架、搜索、开始菜单、账户锁屏这类过程，
+// 它们确实占着前台，但不是用户「在用」的软件，默认不计入统计。
+const SYSTEM_PROCS = new Set([
+  'shellhost',
+  'shellexperiencehost',
+  'textinputhost',
+  'applicationframehost',
+  'searchapp',
+  'searchhost',
+  'searchui',
+  'startmenuexperiencehost',
+  'lockapp',
+  'logonui',
+  'dwm',
+  'svchost',
+  'runtimebroker',
+  'ctfmon',
+  'sihost',
+  'conhost',
+  'backgroundtaskhost',
+  'widgetservice',
+  'widgetboard',
+  'smartscreen',
+  'securityhealthsystray',
+  'musnotificationux',
+  'systemsettings',
+  'windows.immersivecontrolpanel',
+  'shellexperience',
+]);
+
+// 「Windows 自带应用」：随系统预装、随手会开一下的软件，用户可能想单独忽略掉。
+const BUILTIN_PROCS = new Set([
+  'explorer',
+  'windowsterminal',
+  'wt',
+  'notepad',
+  'mspaint',
+  'calculator',
+  'calc',
+  'photos',
+  'store',
+  'snippingtool',
+  'olk',
+  'phoneexperiencehost',
+]);
+
+const lower = (s) => String(s || '').toLowerCase();
+
+function isExcluded(proc) {
+  const p = lower(proc);
+  if (!p || p === '__none__') return false;
+  if ((config.excluded || []).some((x) => lower(x) === p)) return true;
+  if (config.excludeSystem !== false && SYSTEM_PROCS.has(p)) return true;
+  if (config.excludeBuiltin !== false && BUILTIN_PROCS.has(p)) return true;
+  return false;
+}
+
+// 设置面板要展示「哪些会被跳过」，交给界面按当前语言拼名字
+function scopeInfo() {
+  return {
+    excludeSystem: config.excludeSystem !== false,
+    excludeBuiltin: config.excludeBuiltin !== false,
+    system: [...SYSTEM_PROCS],
+    builtin: [...BUILTIN_PROCS],
+    excluded: [...(config.excluded || [])],
+  };
+}
+
 
 /* ------------------------------------------------------------------ 语言 */
 
@@ -107,6 +181,100 @@ function syncAutostart() {
   if (!!config.autostart !== current) setAutostart(config.autostart);
 }
 
+/* --------------------------------------------------------------- 通知身份 */
+
+// Windows 10/11 的 Toast 头里显示什么名字、什么图标，取决于「开始菜单里有没有一条
+// AppUserModelID 对得上的快捷方式」。没有就只能把 com.neurotracee.screenledger 这串包名当标题。
+// 所以启动时（以及切换语言后）补一条，文件名叫界面语言对应的应用名。
+const TOAST_AUMID = 'com.neurotracee.screenledger';
+const TOAST_MARKER = path.join(DATA_DIR, 'toast.json');
+
+function ensureToastIdentity() {
+  try {
+    const name = L('app.name');
+    const target = process.execPath;
+    const args = app.isPackaged ? '' : `"${app.getAppPath()}"`;
+    const icon = path.join(__dirname, 'assets', 'icon.ico');
+    const programs = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+    const lnk = path.join(programs, `${name}.lnk`);
+
+    let marker = {};
+    try {
+      marker = JSON.parse(fs.readFileSync(TOAST_MARKER, 'utf8'));
+    } catch {
+      /* 第一次运行 */
+    }
+    const same = marker.name === name && marker.target === target && marker.args === args;
+    if (same && fs.existsSync(lnk)) return;
+
+    // 换过语言就把旧名字的快捷方式删掉，别让通知栏里留两个同名应用
+    if (marker.name && marker.name !== name) {
+      try {
+        fs.unlinkSync(path.join(programs, `${marker.name}.lnk`));
+      } catch {
+        /* 删不掉就算了 */
+      }
+    }
+
+    execFileSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        path.join(__dirname, 'scripts', 'make-shortcut.ps1'),
+        '-TargetPath',
+        target,
+        '-Arguments',
+        args,
+        '-IconPath',
+        icon,
+        '-ShortcutPath',
+        lnk,
+        '-AppId',
+        TOAST_AUMID,
+        '-Description',
+        L('app.tagline'),
+      ],
+      { windowsHide: true, timeout: 20000, stdio: 'ignore' },
+    );
+    fs.writeFileSync(TOAST_MARKER, JSON.stringify({ name, target, args }), 'utf8');
+  } catch {
+    /* 注册失败时通知仍会弹，只是头里显示包名 */
+  }
+}
+
+// 统一发通知：带应用身份，并且点一下就回到面板（周报直接跳到本周，更新直接开弹窗）
+function toast(title, body, view) {
+  const log = (msg) => {
+    try {
+      fs.appendFileSync(path.join(DATA_DIR, 'toast.log'), `${new Date().toISOString()} ${msg}\n`, 'utf8');
+    } catch {
+      /* ignore */
+    }
+  };
+  try {
+    if (!Notification.isSupported()) {
+      log(`unsupported: ${title}`);
+      return;
+    }
+    const note = new Notification({ title, body });
+    note.on('failed', (_e, err) => log(`failed: ${err}`));
+    note.on('show', () => log(`shown: ${title}`));
+    note.on('click', () => {
+      if (!mainWindow) return;
+      mainWindow.show();
+      mainWindow.focus();
+      if (view) mainWindow.webContents.send('toast-open', view);
+    });
+    note.show();
+    log(`posted: ${title}`);
+  } catch (e) {
+    log(`error: ${e && e.message}`);
+  }
+}
+
 let mainWindow = null;
 let tray = null;
 let sidecar = null;
@@ -153,11 +321,16 @@ function loadDay(key) {
   return day;
 }
 
-function addSample(key, hour, proc, idle, dt) {
+function addSample(key, hour, proc, idle, dt, exe) {
   const day = loadDay(key);
   day.uptime += dt;
   if (proc === '__none__') return;
   const appEntry = (day.apps[proc] ||= { fg: 0, act: 0, h: [] });
+  // 采集进程顺手给了 exe 路径，存下来后图标就不用再满系统反查了
+  if (exe) {
+    if (!appEntry.exe) appEntry.exe = exe;
+    knownExe.set(proc, exe);
+  }
   appEntry.fg += dt;
   const bucket = (appEntry.h[hour] ||= { fg: 0, act: 0 });
   bucket.fg += dt;
@@ -207,7 +380,7 @@ function ingestRaw() {
     if (!prevTs) prevTs = rec.t - SAMPLE_SECONDS;
     const dt = Math.min(Math.max(rec.t - prevTs, 1), 60);
     prevTs = rec.t;
-    addSample(key, new Date(rec.t * 1000).getHours(), rec.p, rec.i ?? 0, dt);
+    addSample(key, new Date(rec.t * 1000).getHours(), rec.p, rec.i ?? 0, dt, rec.e);
   }
 }
 
@@ -231,6 +404,12 @@ function pct(current, previous) {
   return ((current - previous) / previous) * 100;
 }
 
+// 涨跌统一成「↑ 12.3% / ↓ 8.0% / —」，通知和横幅用同一套说法
+const trendText = (p) => {
+  if (p === null || p === undefined || !Number.isFinite(p)) return L('trend.none');
+  return L(p >= 0 ? 'trend.up' : 'trend.down', { pct: Math.abs(p).toFixed(1) });
+};
+
 function sumRange(fromKey, toKey, cutoffHour = 24) {
   const apps = {};
   const hours = Array.from({ length: 24 }, (_, h) => ({ h, fg: 0, act: 0 }));
@@ -244,6 +423,8 @@ function sumRange(fromKey, toKey, cutoffHour = 24) {
     let dayFg = 0;
     let dayAct = 0;
     for (const [name, a] of Object.entries(day.apps)) {
+      // 统计范围：系统组件 / 自带应用 / 手动排除的，原始流水照旧保留，这里只是不参与汇总
+      if (isExcluded(name)) continue;
       let aFg = 0;
       let aAct = 0;
       a.h.forEach((bucket, hour) => {
@@ -257,6 +438,7 @@ function sumRange(fromKey, toKey, cutoffHour = 24) {
       dayFg += aFg;
       dayAct += aAct;
       const target = (apps[name] ||= { p: name, fg: 0, act: 0 });
+      if (a.exe && !target.exe) target.exe = a.exe;
       target.fg += aFg;
       target.act += aAct;
     }
@@ -277,6 +459,7 @@ function appRows(current, previous) {
       const prevAct = previous?.apps[a.p]?.act ?? 0;
       return {
         p: a.p,
+        exe: a.exe || null,
         fg: a.fg,
         act: a.act,
         share: current.fg ? (a.fg / current.fg) * 100 : 0,
@@ -397,25 +580,14 @@ function checkWeeklyReport(force = false) {
   config.lastWeeklyReport = weekId;
   saveConfig();
 
-  const trend =
-    report.deltaFgPct === null
-      ? ''
-      : L(report.deltaFgPct >= 0 ? 'banner.up' : 'banner.down', {
-          pct: Math.abs(report.deltaFgPct).toFixed(1),
-        });
-  const title = L('notify.weeklyTitle');
-  const body = L('notify.weeklyBody', {
-    from: report.from,
-    to: report.to,
-    fg: fmt(report.fg),
-    trend,
-  });
+  // 周报只说两件事：先「活跃输入」，再「前台（含挂机）」，各自带上比上周的百分比。
+  // 时间长短自己会看，重点是涨跌。
+  const body = [
+    L('notify.weeklyActive', { act: fmt(report.act), trend: trendText(report.deltaActPct) }),
+    L('notify.weeklyForeground', { fg: fmt(report.fg), trend: trendText(report.deltaFgPct) }),
+  ].join('\n');
 
-  try {
-    if (Notification.isSupported()) new Notification({ title, body }).show();
-  } catch {
-    /* 某些 Windows 环境没有注册 AppUserModelID，弹窗会失败，这里静默降级 */
-  }
+  toast(L('notify.weeklyTitle'), body, 'week');
   if (mainWindow) {
     mainWindow.webContents.send('weekly-report', report);
     mainWindow.show();
@@ -541,11 +713,7 @@ function applyTrayMenu() {
       {
         label: L('tray.about'),
         click: () => {
-          try {
-            new Notification({ title: L('app.name'), body: aboutLines().join('\n') }).show();
-          } catch {
-            /* 无 AppUserModelID 的环境忽略气泡 */
-          }
+          toast(L('app.name'), aboutLines().join('\n'));
           shell.openExternal(REPO_URL);
         },
       },
@@ -588,16 +756,11 @@ async function autoCheckUpdate() {
   if (config.autoCheck === false) return;
   const res = await runUpdateCheck();
   if (!res.ok || !res.hasUpdate || res.latest === config.updDismissed) return;
-  try {
-    if (Notification.isSupported()) {
-      new Notification({
-        title: L('notify.updateTitle', { ver: res.latest }),
-        body: L('notify.updateBody', { cur: APP_VERSION }),
-      }).show();
-    }
-  } catch {
-    /* 静默降级：面板里仍能看到结果 */
-  }
+  toast(
+    L('notify.updateTitle', { ver: res.latest }),
+    L('notify.updateBody', { cur: APP_VERSION }),
+    'update',
+  );
   if (mainWindow) mainWindow.webContents.send('update-result', res);
 }
 
@@ -605,6 +768,7 @@ function setLang(lang) {
   config.lang = lang === 'zh' || lang === 'en' ? lang : 'auto';
   saveConfig();
   applyTrayMenu();
+  ensureToastIdentity(); // 通知头里的应用名跟着界面语言走
   // 回给渲染进程的是「刚选定的语言」，不是 uiLang()——截图自检时会用 --lang 强制语言，
   // 那种情况下 uiLang() 会把人刚点的选择顶回去。
   const effective = config.lang === 'auto' ? uiLang() : normalizeLang(config.lang);
@@ -614,10 +778,29 @@ function setLang(lang) {
 
 /* ------------------------------------------------------------------ 应用图标 */
 
-// 用进程名反查 exe 路径，再让 Electron 取系统图标；结果按进程名缓存，一个进程只查一次
-const iconCache = new Map();
-const { execFileSync } = require('node:child_process');
+// 图标缓存落盘：下次启动不用再把十几个 exe 重新解一遍，界面一出来就是真图标
+const ICON_DIR = path.join(DATA_DIR, 'icons');
+fs.mkdirSync(ICON_DIR, { recursive: true });
+const ICON_INDEX = path.join(ICON_DIR, 'index.json');
+let iconIndex = {};
+try {
+  iconIndex = JSON.parse(fs.readFileSync(ICON_INDEX, 'utf8')) || {};
+} catch {
+  iconIndex = {};
+}
+let iconDirty = false;
+const saveIconIndex = () => {
+  if (!iconDirty) return;
+  try {
+    fs.writeFileSync(ICON_INDEX, JSON.stringify(iconIndex), 'utf8');
+    iconDirty = false;
+  } catch {
+    /* 磁盘只读就算了，下次还能重新取 */
+  }
+};
 
+// 采集进程每次会带上前台窗口的 exe 路径，这里按进程名记一份，图标优先用它
+const knownExe = new Map();
 const exeCache = new Map();
 
 // 批量解析进程名 → exe 路径。逐个查要走十几次 PowerShell，图标会晚到好几秒，界面先画一半再跳变
@@ -630,7 +813,7 @@ function exePathsOf(procs) {
       const list = todo.map((p) => `'${String(p).replace(/'/g, "''")}'`).join(',');
       const script = [
         `$names=@(${list})`,
-        "$appRoots=@('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths')",
+        "$appRoots=@('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\App Paths')",
         '$all=Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path }',
         'foreach($n in $names){',
         '  $p=($all | Where-Object { $_.ProcessName -ieq $n } | Select-Object -First 1).Path',
@@ -665,25 +848,110 @@ function exePathsOf(procs) {
   return out;
 }
 
-function exePathOf(proc) {
-  return exePathsOf([proc])[proc];
-}
+const exeOk = (p) => {
+  if (!p) return false;
+  try {
+    return fs.existsSync(p);
+  } catch {
+    return false;
+  }
+};
 
-async function iconFor(proc) {
-  if (iconCache.has(proc)) return iconCache.get(proc);
-  let url = null;
-  const exe = exePathOf(proc);
-  if (exe) {
+const exePathOf = (proc) => exePathsOf([proc])[proc];
+
+// Electron 自带的 getFileIcon 对不少第三方 exe 会返回白底通用图标（实测豆包、Office 都是），
+// 所以真正取图标走 System.Drawing 的 ExtractAssociatedIcon：和资源管理器里看到的是同一个。
+const iconFileFor = (proc, exe) => {
+  let h = 5381;
+  for (let i = 0; i < exe.length; i += 1) h = ((h << 5) + h + exe.charCodeAt(i)) >>> 0;
+  return path.join(ICON_DIR, `${String(proc).replace(/[^\w.-]/g, '_')}-${h.toString(16)}.png`);
+};
+
+function extractViaShell(entries) {
+  if (!entries.length) return;
+  const tmp = path.join(app.getPath('temp'), `sl-icons-${process.pid}.json`);
+  fs.writeFileSync(tmp, JSON.stringify(entries), 'utf8');
+  const script = [
+    'Add-Type -AssemblyName System.Drawing',
+    `$items = Get-Content -LiteralPath '${tmp.replace(/'/g, "''")}' -Raw -Encoding utf8 | ConvertFrom-Json`,
+    'foreach ($it in $items) {',
+    '  try {',
+    '    if (-not (Test-Path -LiteralPath $it.exe)) { continue }',
+    '    $ico = [System.Drawing.Icon]::ExtractAssociatedIcon($it.exe)',
+    '    if ($ico) {',
+    '      $bmp = $ico.ToBitmap()',
+    '      $bmp.Save($it.out, [System.Drawing.Imaging.ImageFormat]::Png)',
+    '      $bmp.Dispose(); $ico.Dispose()',
+    '    }',
+    '  } catch { }',
+    '}',
+  ].join('\n');
+  try {
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+      encoding: 'utf8',
+      timeout: 25000,
+      windowsHide: true,
+    });
+  } catch {
+    /* 提取失败就走首字母 */
+  } finally {
     try {
-      const img = await app.getFileIcon(exe, { size: 'normal' });
-      if (!img.isEmpty()) url = img.toDataURL();
+      fs.unlinkSync(tmp);
     } catch {
-      /* 取不到图标就退回首字母 */
+      /* ignore */
     }
   }
-  iconCache.set(proc, url);
-  return url;
 }
+
+function resolveExe(proc, exeHint) {
+  const p = String(proc || '');
+  if (p === 'electron' || p === 'screen-ledger') return process.execPath;
+  if (exeOk(exeHint)) return exeHint;
+  if (exeOk(knownExe.get(p))) return knownExe.get(p);
+  if (exeOk(exeCache.get(p))) return exeCache.get(p);
+  const found = exePathOf(p);
+  return exeOk(found) ? found : null;
+}
+
+// 批量取图标：命中磁盘缓存就直接回，剩下的交给一次 PowerShell 统一解
+function iconsFor(list) {
+  const out = {};
+  const todo = [];
+  for (const it of list) {
+    const exe = resolveExe(it.p, it.exe);
+    if (!exe) {
+      out[it.p] = null;
+      continue;
+    }
+    const hit = iconIndex[it.p];
+    if (hit && hit.exe === exe && hit.url) {
+      out[it.p] = hit.url;
+      continue;
+    }
+    todo.push({ p: it.p, exe, out: iconFileFor(it.p, exe) });
+  }
+  if (!todo.length) return out;
+
+  extractViaShell(todo);
+
+  for (const it of todo) {
+    try {
+      const png = fs.readFileSync(it.out);
+      if (png.length > 200) {
+        const url = `data:image/png;base64,${png.toString('base64')}`;
+        out[it.p] = url;
+        iconIndex[it.p] = { exe: it.exe, url };
+        iconDirty = true;
+      } else {
+        out[it.p] = null;
+      }
+    } catch {
+      out[it.p] = null;
+    }
+  }
+  return out;
+}
+
 
 /* ------------------------------------------------------------------ IPC */
 
@@ -703,7 +971,26 @@ ipcMain.handle('settings', () => ({
   autoCheck: config.autoCheck !== false,
   updateSource: config.updateSource || 'auto',
   updateChannel: updater.resolveSource(config.updateSource, uiLang()),
+  scope: scopeInfo(),
 }));
+
+// 统计范围：两个总开关 + 手动排除名单，改完立刻回给界面重算
+ipcMain.handle('set-scope', (_e, patch) => {
+  if (patch && typeof patch.excludeSystem === 'boolean') config.excludeSystem = patch.excludeSystem;
+  if (patch && typeof patch.excludeBuiltin === 'boolean') config.excludeBuiltin = patch.excludeBuiltin;
+  saveConfig();
+  return scopeInfo();
+});
+
+ipcMain.handle('set-excluded', (_e, proc, on) => {
+  const p = lower(proc);
+  const list = new Set((config.excluded || []).map(lower));
+  if (on) list.add(p);
+  else list.delete(p);
+  config.excluded = [...list];
+  saveConfig();
+  return scopeInfo();
+});
 
 ipcMain.handle('set-lang', (_e, lang) => setLang(lang));
 
@@ -741,10 +1028,15 @@ ipcMain.handle('recent', (_e, days) => {
 });
 
 ipcMain.handle('app-icons', async (_e, procs) => {
-  const names = procs || [];
-  exePathsOf(names); // 一次性批量解析，避免每个进程单开一次 PowerShell
-  const out = {};
-  for (const p of names) out[p] = await iconFor(p);
+  // 界面传的是 [{p, exe}]（exe 来自采集流水），兼容老的纯字符串写法
+  const list = (procs || []).map((x) => (typeof x === 'string' ? { p: x } : x || {})).filter((x) => x.p);
+  // 缺 exe 的一次性批量反查，别让每个进程单开一次 PowerShell
+  const need = list
+    .filter((x) => !exeOk(x.exe) && !exeOk(knownExe.get(x.p)) && !exeOk(exeCache.get(x.p)))
+    .map((x) => x.p);
+  if (need.length) exePathsOf(need);
+  const out = iconsFor(list.slice(0, 20));
+  saveIconIndex();
   return out;
 });
 
@@ -771,6 +1063,7 @@ if (!SHOT_MODE) {
 app.whenReady().then(() => {
   ingestRaw();
   syncAutostart();
+  ensureToastIdentity();
   createWindow();
   createTray();
   startSidecar();
@@ -790,8 +1083,11 @@ app.whenReady().then(() => {
           );
           await new Promise((r) => setTimeout(r, 3000));
         } else if (view !== 'day') {
+          // --shot-week=-1 可以截「上周」这种完整一周（默认本周可能才过了半天）
+          const weekArg = process.argv.find((a) => a.startsWith('--shot-week='));
+          const weekOff = weekArg ? Number(weekArg.split('=')[1]) || 0 : 0;
           await mainWindow.webContents.executeJavaScript(
-            `switchView('${view}', 0); refresh();`,
+            `switchView('${view}', ${weekOff}); refresh();`,
           );
           await new Promise((r) => setTimeout(r, 3000));
         }
@@ -824,6 +1120,20 @@ app.whenReady().then(() => {
           await mainWindow.webContents.executeJavaScript(`renderUpdate(${JSON.stringify(demo)})`);
           await new Promise((r) => setTimeout(r, 600));
         }
+        // 只为截图演示设置弹窗，不改任何配置
+        if (process.argv.includes('--shot-settings')) {
+          await mainWindow.webContents.executeJavaScript(
+            `document.querySelector('#openSettings').click()`,
+          );
+          // 隐藏窗口时 fixed 遮罩层不进合成帧，截图前临时把窗口显示出来再抓
+          mainWindow.showInactive();
+          await new Promise((r) => setTimeout(r, 1200));
+        }
+        // 只为截图演示周报横幅
+        if (process.argv.includes('--shot-banner')) {
+          mainWindow.webContents.send('weekly-report', weekReport(-1));
+          await new Promise((r) => setTimeout(r, 800));
+        }
         const image = await mainWindow.webContents.capturePage();
         fs.writeFileSync(path.join(__dirname, `shot-${view}.png`), image.toPNG());
       } catch (err) {
@@ -842,6 +1152,20 @@ app.whenReady().then(() => {
   }, SAMPLE_SECONDS * 1000);
   setInterval(checkWeeklyReport, 30 * 60 * 1000);
   setTimeout(() => checkWeeklyReport(process.argv.includes('--weekly-now')), 2500);
+
+  // 通知自检：--test-toast 弹一条周报样例（截图/核对通知头用，不写任何数据）
+  if (process.argv.includes('--test-toast')) {
+    setTimeout(() => {
+      toast(
+        L('notify.weeklyTitle'),
+        [
+          L('notify.weeklyActive', { act: fmt(46 * 3600 + 12 * 60), trend: trendText(-12.3) }),
+          L('notify.weeklyForeground', { fg: fmt(69 * 3600 + 10 * 60), trend: trendText(5.4) }),
+        ].join('\n'),
+        'week',
+      );
+    }, 4000);
+  }
 
   // 启动 6 秒后静默查一次更新：截图自检不联网，免得渲染结果被弹窗干扰
   if (!SHOT_MODE) setTimeout(autoCheckUpdate, 6000);

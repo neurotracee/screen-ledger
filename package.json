@@ -6,9 +6,14 @@
   "main": "main.js",
   "license": "GPL-3.0-only",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "shot": "electron . --screenshot",
+    "hero": "electron scripts/shoot-hero.js",
+    "demo": "node scripts/make-demo.js",
+    "dist": "electron-packager . ScreenLedger --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --prune=true"
   },
-  "dependencies": {
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
     "electron": "^33.4.11"
   }
 }

@@ -20,6 +20,7 @@
     'nav.historySub': '每周对比',
 
     'side.openData': '打开数据目录',
+    'side.settings': '统计设置',
     'side.hint1': '每 5 秒记录一次前台窗口',
     'side.hint2': '空闲超过 15 秒不计入「活跃」',
     'side.repo': '开源仓库 · GPL-3.0',
@@ -87,6 +88,9 @@
     'hist.empty': '还没有攒够数据。等记录满一周，这里会自动长出对比。',
 
     'drawer.close': '关闭',
+    'drawer.exclude': '不统计这个应用',
+    'drawer.include': '恢复统计',
+    'drawer.excluded': '这个应用当前不计入汇总',
     'drawer.total': '近 14 天共 {dur} · 每天的涨跌按前一日算',
     'drawer.date': '日期',
     'drawer.fg': '前台',
@@ -94,9 +98,15 @@
     'drawer.delta': '较前一日',
 
     'banner.title': '上周报告：{from} — {to}',
+    'banner.active': '活跃输入 {act} · 较上周 {trend}',
+    'banner.fore': '前台 {fg}（含挂机）· 较上周 {trend}',
     'banner.body': '前台共 {fg}，活跃 {act}{trend}',
     'banner.up': '，较前一周上升 {pct}%',
     'banner.down': '，较前一周下降 {pct}%',
+
+    'trend.up': '↑ {pct}%',
+    'trend.down': '↓ {pct}%',
+    'trend.none': '—',
 
     'tt.bar': '{h}:00 前台 {fg} / 活跃 {act}',
     'tt.recent': '{date} 前台 {fg} / 活跃 {act}',
@@ -123,8 +133,18 @@
     'upd.channel': '来源：{channel}',
     'upd.strong': '强烈建议更新',
 
-    'tray.open': '打开面板',
-    'tray.autostart': '开机自动启动',
+    'set.title': '统计设置',
+    'set.sub': '原始流水一条不少，这里只是决定哪些进程不进汇总。',
+    'set.sys': '排除系统组件',
+    'set.sysNote': '桌面壳、输入法框架、搜索与开始菜单这些进程，一直前台但不算在用软件。',
+    'set.builtin': '排除 Windows 自带应用',
+    'set.builtinNote': '资源管理器、Windows 终端、记事本这类自带应用，嫌占榜就勾上。',
+    'set.manual': '手动排除',
+    'set.manualNote': '在应用抽屉里点「不统计这个应用」就会加到这里，点 × 恢复统计。',
+    'set.empty': '还没有手动排除的应用。',
+    'set.off': '开关关掉时，这一组照常计入统计。',
+
+    'tray.open': '打开面板',    'tray.autostart': '开机自动启动',
     'tray.data': '数据目录',
     'tray.lang': '界面语言',
     'tray.check': '检查更新…',
@@ -132,6 +152,8 @@
     'tray.quit': '退出',
 
     'notify.weeklyTitle': '上周屏幕时间报告已生成',
+    'notify.weeklyActive': '活跃输入 {act} · 较上周 {trend}',
+    'notify.weeklyForeground': '前台 {fg}（含挂机）· 较上周 {trend}',
     'notify.weeklyBody': '{from} 至 {to}：前台共 {fg}{trend}',
     'notify.updateTitle': '有新版本 {ver}',
     'notify.updateBody': '当前版本 {cur} · 点托盘菜单「检查更新…」查看',
@@ -156,6 +178,7 @@
     'nav.historySub': 'Week by week',
 
     'side.openData': 'Open data folder',
+    'side.settings': 'Tracking scope',
     'side.hint1': 'Foreground window sampled every 5 s',
     'side.hint2': 'Counts active only if idle < 15 s',
     'side.repo': 'Source code · GPL-3.0',
@@ -223,6 +246,9 @@
     'hist.empty': 'Not enough data yet. Once a full week is recorded, comparisons appear here.',
 
     'drawer.close': 'Close',
+    'drawer.exclude': 'Exclude this app',
+    'drawer.include': 'Count it again',
+    'drawer.excluded': 'This app is currently left out of the totals',
     'drawer.total': '{dur} over the last 14 days · daily change vs the day before',
     'drawer.date': 'Date',
     'drawer.fg': 'Foreground',
@@ -230,9 +256,15 @@
     'drawer.delta': 'vs prev day',
 
     'banner.title': 'Last week’s report: {from} — {to}',
+    'banner.active': 'Active input {act} · {trend} vs last week',
+    'banner.fore': 'Foreground {fg} (incl. idle) · {trend} vs last week',
     'banner.body': 'Foreground {fg}, active {act}{trend}',
     'banner.up': ', up {pct}% vs the week before',
     'banner.down': ', down {pct}% vs the week before',
+
+    'trend.up': '↑ {pct}%',
+    'trend.down': '↓ {pct}%',
+    'trend.none': '—',
 
     'tt.bar': '{h}:00 foreground {fg} / active {act}',
     'tt.recent': '{date} foreground {fg} / active {act}',
@@ -259,6 +291,17 @@
     'upd.channel': 'via {channel}',
     'upd.strong': 'Strongly recommended',
 
+    'set.title': 'Tracking scope',
+    'set.sub': 'Every sample is still recorded — these switches only decide what counts in the totals.',
+    'set.sys': 'Exclude system components',
+    'set.sysNote': 'Shell, input framework, search and Start menu stay in the foreground without being an app you are using.',
+    'set.builtin': 'Exclude Windows built-in apps',
+    'set.builtinNote': 'File Explorer, Windows Terminal and Notepad — tick this if they clutter the list.',
+    'set.manual': 'Excluded one by one',
+    'set.manualNote': 'Use “Exclude this app” in the app drawer; press × to count it again.',
+    'set.empty': 'No manually excluded apps yet.',
+    'set.off': 'With the switch off, this group counts as usual.',
+
     'tray.open': 'Open dashboard',
     'tray.autostart': 'Start with Windows',
     'tray.data': 'Data folder',
@@ -268,6 +311,8 @@
     'tray.quit': 'Quit',
 
     'notify.weeklyTitle': 'Last week’s screen-time report is ready',
+    'notify.weeklyActive': 'Active input {act} · {trend} vs last week',
+    'notify.weeklyForeground': 'Foreground {fg} (incl. idle) · {trend} vs last week',
     'notify.weeklyBody': '{from} to {to}: {fg} of foreground time{trend}',
     'notify.updateTitle': 'Version {ver} is out',
     'notify.updateBody': 'You are on {cur} · see “Check for updates…” in the tray menu',

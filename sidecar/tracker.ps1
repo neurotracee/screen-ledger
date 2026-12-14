@@ -49,6 +49,7 @@ $skipClass = @('Progman', 'WorkerW', 'Windows.UI.Core.CoreWindow')
 
 while ($true) {
     $name = '__none__'
+    $exe = ''
     $h = [WLedger]::GetForegroundWindow()
     if ($h -ne [IntPtr]::Zero) {
         $cls = [WLedger]::ClassName($h)
@@ -57,14 +58,20 @@ while ($true) {
         if ($procId -gt 0 -and $skipClass -notcontains $cls) {
             try {
                 $p = Get-Process -Id $procId -ErrorAction Stop
-                if ($skipProcess -notcontains $p.ProcessName) { $name = $p.ProcessName }
+                if ($skipProcess -notcontains $p.ProcessName) {
+                    $name = $p.ProcessName
+                    # 顺手把 exe 路径带上：界面要拿它取真实应用图标，省得事后再反查一遍
+                    try { if ($p.Path) { $exe = $p.Path } } catch { }
+                }
             } catch { }
         }
     }
 
     $idle = [WLedger]::IdleSeconds()
     $epoch = [DateTimeOffset]::Now.ToUnixTimeSeconds()
-    $line = '{"t":' + $epoch + ',"p":"' + $name + '","i":' + $idle + '}'
+    $exePart = ''
+    if ($exe) { $exePart = ',"e":"' + $exe.Replace('\', '\\').Replace('"', '\"') + '"' }
+    $line = '{"t":' + $epoch + ',"p":"' + $name + '","i":' + $idle + $exePart + '}'
 
     $file = Join-Path $OutDir ((Get-Date).ToString('yyyy-MM-dd') + '.jsonl')
     Add-Content -LiteralPath $file -Value $line -Encoding utf8 -ErrorAction SilentlyContinue

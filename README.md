@@ -39,7 +39,11 @@ Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补
 
 **界面是中英双语**：侧栏左下角或托盘菜单随时切，日期、星期、时长写法都跟着换，默认跟随系统语言。
 
-**周报是自动的**：每周一弹一次上周（周一到周日，带具体年月日）的总时长，以及**相较前一周的涨跌百分比**；点进面板还能看每个应用各自的涨跌、最近 8 周的走势、单个应用近 14 天的曲线。
+**排行榜上是真图标**：采集时顺手记下前台窗口的 exe 路径，界面直接按它取系统图标并缓存到 `data\icons`，所以豆包、Edge、Word、VLC 显示的都是软件自己的图标，不是「豆包」的首字母。
+
+**统计范围自己定**：侧栏「统计设置」里两个开关——排除系统组件（ShellHost、TextInputHost、搜索、开始菜单这类一直前台但不算在用的进程）、排除 Windows 自带应用（资源管理器、终端、记事本）；还能在应用抽屉里对单个软件点「不统计这个应用」。原始流水一条不删，关掉开关数据就原样回来。
+
+**周报是自动的**：每周一弹一次上周（周一到周日，带具体年月日）的报告，两行字——先「活跃输入」、再「前台（含挂机）」，各自给出**相较前一周的涨跌百分比**；点进面板还能看每个应用各自的涨跌、最近 8 周的走势、单个应用近 14 天的曲线。通知头里显示的是「屏幕时间账本」加应用图标，点一下直接回到面板。
 
 ---
 
@@ -52,6 +56,13 @@ Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补
 <p align="center">外圈是前台时长、内圈是活跃输入；右上角一键切换口径，应用榜立刻按新口径重算占比与涨跌。</p>
 <p align="center">
   <img src="docs/screenshot-day.png" width="100%" alt="今天视图：前台/活跃双 KPI、24 小时嵌套柱状图、应用占用榜">
+</p>
+<br>
+
+<h3 align="center">统计范围：哪些进程算进账，自己决定</h3>
+<p align="center">应用榜上每行左边是软件自己的图标（按 exe 从系统里取，缓存在本地）；侧栏「统计设置」里能一键排除系统组件和 Windows 自带应用，也能在应用抽屉里对单个软件点「不统计这个应用」。原始流水一条不删，关掉开关数据原样回来。</p>
+<p align="center">
+  <img src="docs/screenshot-settings.png" width="100%" alt="统计设置弹窗：排除系统组件、排除 Windows 自带应用、手动排除名单">
 </p>
 <br>
 
@@ -76,25 +87,35 @@ Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补
 </p>
 <br>
 
-<h3 align="center">周报：周一自己弹出来</h3>
-<p align="center">写明「上周报告：2026-11-30 — 2026-12-06」，给出总时长与环比；点一下进面板看明细。同一周只提醒一次。</p>
+<h3 align="center">周报：周一自己弹出来，先说「真在用」多久</h3>
+<p align="center">第一行是「活跃输入」——15 秒内碰过键鼠/触屏的时间；第二行是「前台（含挂机）」——窗口挂着不动的也算。两行都带相较前一周的涨跌百分比，不是干巴巴一个总时长。同一周只提醒一次，点横幅直接进面板。</p>
 <p align="center">
-  <img src="docs/screenshot-weekly.png" width="100%" alt="周报横幅：上周起止日期、总时长与环比百分比">
+  <img src="docs/screenshot-weekly.png" width="100%" alt="周报横幅：先活跃输入、再前台含挂机，两行各自带较上周涨跌百分比">
 </p>
 
 ---
 
 ## 下载与安装
 
-**当前状态：首个版本已发布（[Releases](https://github.com/neurotracee/screen-ledger/releases/latest)），但还没打包安装包，先从源码跑。** 这是刻意的——开机自启、看门狗这些刚落地，先在自己的机器上跑稳，再谈发版。
+**首个版本已发布**（[Releases](https://github.com/neurotracee/screen-ledger/releases/latest)），Windows 10 / 11 x64 直接下载免安装包：
 
-需要 Node.js 18+（开发时用的是 v22）。
+- `ScreenLedger-1.0.0.0-win-x64-portable.zip` —— 解压即用，双击 `ScreenLedger.exe`。不需要安装、不写系统目录；卸载就是删掉文件夹（数据在 `%APPDATA%\screen-ledger`，要清空另删）。
+- 第一次运行 Windows 可能会弹「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可；这是没有代码签名的正常提示。
+
+想从源码跑（改代码 / 自己打包）：需要 Node.js 18+（开发时用的是 v22）。
 
 ```powershell
 git clone https://github.com/neurotracee/screen-ledger.git
 cd screen-ledger
 npm install
 npm start
+```
+
+自己打包便携版（就是上面那个 zip 的做法）：
+
+```powershell
+npm install
+npm run dist            # 产物在 dist\ScreenLedger-win32-x64
 ```
 
 跑起来之后，建议把下面两件事做完（不做也能用，只是重启后不自动开）：
@@ -107,14 +128,7 @@ schtasks /Create /F /TN ScreenLedgerWatchdog /SC MINUTE /MO 5 ^
   /TR "pwsh -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"<项目路径>\scripts\watchdog.ps1\""
 ```
 
-打包成免安装 exe（可选，发布流程还没验证过）：
-
-```powershell
-npm install --save-dev electron-builder
-npx electron-builder --win portable
-```
-
-> 打包后记得把 `scripts/watchdog.ps1` 里的 `node_modules\electron\dist\electron.exe` 换成你的 exe 路径，否则看门狗找不到程序。
+> 用便携版时，记得把 `scripts/watchdog.ps1` 里的 `node_modules\electron\dist\electron.exe` 换成 `ScreenLedger.exe` 的路径，否则看门狗找不到程序。
 
 ## 这个项目是谁做的
 
@@ -182,9 +196,10 @@ https://github.com/neurotracee/screen-ledger
 | 读 | 不读 |
 | --- | --- |
 | 前台窗口所属的**进程名**（如 `chrome.exe`） | 窗口里的内容、截图、剪贴板 |
-| 窗口类名（只用于排除桌面、锁屏这类系统壳） | 你敲了哪些键、点了哪里 |
-| 系统的**空闲秒数**（`GetLastInputInfo` 的累计值） | 键鼠的具体事件与轨迹 |
-| 采样时间戳 | 任何账号、身份、位置信息 |
+| 前台窗口所属程序的**exe 路径**（只为取应用图标，有就用、没有就显示首字母） | 你敲了哪些键、点了哪里 |
+| 窗口类名（只用于排除桌面、锁屏这类系统壳） | 键鼠的具体事件与轨迹 |
+| 系统的**空闲秒数**（`GetLastInputInfo` 的累计值） | 任何账号、身份、位置信息 |
+| 采样时间戳 |  |
 
 实现方式是每 5 秒调用一次 Win32 的 `GetForegroundWindow` / `GetWindowThreadProcessId` / `GetLastInputInfo`，把「进程名 + 空闲秒数」写一行 JSON。采样脚本是 `sidecar/tracker.ps1`，全部源码在仓库里，不需要只信这段描述。
 
@@ -193,6 +208,7 @@ https://github.com/neurotracee/screen-ledger
 - **前台时长**：窗口在前台就累加，不看你在不在动。挂着看视频、挂着发呆都算。
 - **活跃输入时长**：只有**最近 15 秒内碰过鼠标 / 触控板 / 触屏 / 键盘**才累加。阈值写在 `config.json` 的 `idleThreshold`，可以自己改。
 - **排除清单**：`electron`（自己的窗口）、`LockApp`、`LogonUI`、`ShellExperienceHost`，以及窗口类 `Progman` / `WorkerW` / `Windows.UI.Core.CoreWindow`——桌面、锁屏、开始菜单都不算你在用电脑。
+- **统计范围可以改**：默认会跳过一批「一直前台但不算在用软件」的系统组件（ShellHost、TextInputHost、搜索、开始菜单等），以及资源管理器、终端、记事本这类 Windows 自带应用；两个开关都能在「统计设置」里关掉。手动排除名单用进程名匹配，只影响汇总，原始流水照旧保留。
 - **周报判定**：周一运行时生成上一周的周报（ISO 周编号，如 `2026-W49`），同一周只弹一次，记录在 `config.json` 的 `lastWeeklyReport`。
 - **聚合方式**：原始流水 `raw\YYYY-MM-DD.jsonl` 是唯一事实来源，`days\YYYY-MM-DD.json` 由它重建——所以程序重启、崩溃恢复都不会重复累加。
 
@@ -252,7 +268,8 @@ https://github.com/neurotracee/screen-ledger
 - **「电脑醒着」是近似的**：用采样覆盖时长代表，睡眠或关机就断。要精确到几点开机、几点关机，得接 Windows 事件日志（6005 / 6006），目前没做。
 - **只统计前台**：同一时刻只有一个应用计时。分屏同时用两个程序时，只有拿到焦点的那个算。
 - **进程名不是产品名**：`chrome.exe` 可能是网页版微信，也可能是在线文档，本工具分不出来，只按进程归堆。
-- **还没打包**：目前要从源码跑。
+- **图标取不到就退回字母**：极少数商店版应用（WindowsApps 里的受保护包）拿不到 exe 图标，这时显示首字母色块，不影响计时与统计。
+- **通知靠快捷方式认身份**：Windows 通知头显示「屏幕时间账本」和应用图标，靠的是自启目录里一个带 AppUserModelID 的快捷方式（`scripts/make-shortcut.ps1` 生成），删掉它通知会退回包名。
 
 ## 依赖与许可
 
@@ -323,7 +340,8 @@ GNU General Public License for more details.
 | 计时口径 | 记录所有活动窗口，事后靠 AFK 过滤 | 只认前台窗口；托盘、最小化、被遮挡当场就不计 |
 | 两套数字 | 只有「在不在桌前」 | 前台时长与活跃输入并排，两套百分比、两套排行，一键切换 |
 | 周报 | 无自动周报 | 每周一弹上周（周一到周日，带年月日）总时长 + 环比百分比 |
-| 应用图标 | 不抓系统图标 | 按 exe 反查系统图标并缓存，榜上是真图标 |
+| 应用图标 | 不抓系统图标 | 按 exe 用系统接口取图标并缓存，榜上是软件自己的图标 |
+| 统计范围 | 全记，事后自己归类 | 系统组件 / Windows 自带应用两组开关，外加单个应用手动排除 |
 | 保活 | 崩了要自己重启 | 开机自启 + 托盘常驻 + 看门狗三层兜底 |
 | 界面语言 | 只有英文 | 简体中文 / English 双语文案，跟随系统或手动切 |
 | 检查更新 | 自己去仓库翻 | 面板 / 托盘一键查，双通道 + 下载域名白名单（逻辑来自同作者的 PDF 工具） |
@@ -333,7 +351,9 @@ GNU General Public License for more details.
 **几个自己觉得值得一提的点：**
 
 - **「碰过才算」的活跃口径。** 15 秒内有键鼠/触屏输入才算活跃，把「挂着窗口去吃饭」和「真的在用」分开，这是手机屏幕使用时间给不了的信息。
-- **周报不用自己记。** 周一自动弹，日期写死到「2026-12-07 — 2026-12-13」这种程度，涨跌直接给百分比。
+- **周报不用自己记。** 周一自动弹，日期写死到「2026-12-07 — 2026-12-13」这种程度；第一行讲活跃输入、第二行讲前台含挂机，各自给与上周的百分比涨跌。
+- **图标是真图标，不是首字母色块。** 采集时顺手记下 exe 路径，界面按它调系统接口取图标——豆包、Edge、Word、VLC 都是软件自己的图标。
+- **哪些不算，由你说。** 系统壳进程和 Windows 自带应用默认不计，嫌占榜就在「统计设置」里关开关，或在应用抽屉里单个排除；原始流水不动，随时能找回来。
 - **一层层钻得下去。** 本周七天横条 → 点某天看当天 24 小时 → 点某个应用看它近 14 天的曲线和每日涨跌。
 - **双语不是贴一层皮。** 日期、星期、时长写法、对比标签、应用名、托盘菜单、系统通知全都跟着换，不是只把按钮标题翻一下。
 - **检查更新只读公开版本号。** 复用 PDF 隐私打码工具的容错与白名单：限流、断网、没发版都有明确说法，不会卡住界面，也不会把你送去陌生域名下载。
@@ -364,17 +384,49 @@ Windows never had the phone-style "screen time" panel. This project adds one: it
 
 **Offline unless you ask:** the only network access is an update check, triggered by you or by the optional "check at launch" — it reads public version numbers only and never uploads anything.
 
-Every Monday it pops up one report for the previous Monday–Sunday with the exact dates, the total, and the week-over-week change. Drilling into any app shows its own day-by-day change over the last 14 days.
+**Real app icons, not letter blocks.** The sampler also records the executable path of the foreground window; the UI pulls the icon from the system for that exe and caches it locally, so Doubao, Edge, Word and VLC show their own icons.
+
+**You decide what counts.** Two switches in the sidebar's Tracking scope dialog exclude shell/system components (ShellHost, TextInputHost, search, Start menu…) and Windows built-in apps (File Explorer, Terminal, Notepad); any single app can be excluded from its drawer. Raw samples are never deleted — turn the switches back and the numbers return.
+
+Every Monday it pops up one report for the previous Monday–Sunday with the exact dates: **active input first, then foreground time including idle**, each line carrying its own week-over-week percentage. Drilling into any app shows its own day-by-day change over the last 14 days. The notification header shows the app name and icon, and clicking it brings the panel back.
 
 ## Screenshots
 
 Real renders taken from the running app; the data shown is a synthetic 12-day demo set, not the author's own usage.
 
-- Today: `docs/screenshot-day.png`
-- This week: `docs/screenshot-week.png`
-- This week, English UI: `docs/screenshot-week-en.png`
-- History: `docs/screenshot-history.png`
-- Weekly banner: `docs/screenshot-weekly.png`
+<h3 align="center">Today: two metrics, one 24-hour chart</h3>
+<p align="center">
+  <img src="docs/screenshot-day-en.png" width="100%" alt="Today view: foreground and active-input KPIs, 24-hour nested bars, app ranking">
+</p>
+
+<h3 align="center">Tracking scope: you pick what gets booked</h3>
+<p align="center">Every row starts with the app's own icon, resolved from the executable and cached locally. The sidebar dialog excludes system components and Windows built-in apps in one click, and any app can be excluded from its drawer.</p>
+<p align="center">
+  <img src="docs/screenshot-settings-en.png" width="100%" alt="Tracking scope dialog: system components, Windows built-in apps, manual exclusions">
+</p>
+
+<h3 align="center">This week: one bar per day, change written on it</h3>
+<p align="center">Wording, dates, weekday names and duration formats switch together with the language; the numbers and the charts do not change.</p>
+<p align="center">
+  <img src="docs/screenshot-week-en.png" width="100%" alt="This week view, English UI: seven daily bars, weekly total and change vs last week">
+</p>
+
+<h3 align="center">History: one row per week, drill into any of them</h3>
+<p align="center">
+  <img src="docs/screenshot-history-en.png" width="100%" alt="History view: weekly rows with week-over-week percentages">
+</p>
+
+<h3 align="center">Weekly report: it shows up on Monday</h3>
+<p align="center">Line one is active input, line two is foreground time including idle; both carry the change versus the previous week. Clicking the banner opens the panel. One reminder per week.</p>
+<p align="center">
+  <img src="docs/screenshot-weekly-en.png" width="100%" alt="Weekly banner: active input first, then foreground including idle, each with a percentage change">
+</p>
+
+<h3 align="center">Update check: public version numbers only</h3>
+<p align="center">The same retry, rate-limit and domain allow-list rules as the author's PDF tool. It never downloads or runs anything itself.</p>
+<p align="center">
+  <img src="docs/screenshot-update-en.png" width="100%" alt="Update dialog: new version found, current version, source, changelog and download button">
+</p>
 
 ## Bilingual interface
 
@@ -398,7 +450,12 @@ Available from the sidebar button and the tray menu. The logic is ported from th
 
 ## Download & install
 
-First release is out ([Releases](https://github.com/neurotracee/screen-ledger/releases/latest)), but no installer yet — run it from source. Node.js 18+ required.
+The first release is out ([Releases](https://github.com/neurotracee/screen-ledger/releases/latest)). Windows 10 / 11 x64 gets a portable build — no installer needed:
+
+- `ScreenLedger-1.0.0.0-win-x64-portable.zip` — unzip, run `ScreenLedger.exe`. Nothing is installed, nothing is written outside the app folder; to remove it, delete the folder (data lives in `%APPDATA%\screen-ledger` and is deleted separately).
+- The first launch may show "Windows protected your PC" — choose **More info → Run anyway**; that is the normal prompt for an unsigned build.
+
+Running from source (to modify code or build it yourself) needs Node.js 18+ (developed on v22):
 
 ```powershell
 git clone https://github.com/neurotracee/screen-ledger.git
@@ -407,7 +464,14 @@ npm install
 npm start
 ```
 
-Autostart is a tray-menu checkbox; the watchdog is one `schtasks` line — both described in the Chinese section and in `scripts/watchdog.ps1`.
+Building the same portable bundle yourself:
+
+```powershell
+npm install
+npm run dist            # output in dist\ScreenLedger-win32-x64
+```
+
+Autostart is a tray-menu checkbox; the watchdog is one `schtasks` line — both described in the Chinese section and in `scripts/watchdog.ps1`. When you run the portable build, point the watchdog at `ScreenLedger.exe` instead of the Electron binary.
 
 ## Who made this
 
@@ -427,13 +491,13 @@ Commercial use and forks are allowed without asking. Three requirements are mand
 
 ## What it reads, and what it does not
 
-Reads: the process name of the foreground window, the window class (only to skip the desktop, lock screen and shell surfaces), the system idle seconds, and a timestamp.
+Reads: the process name of the foreground window, the executable path of that process (only to resolve the app icon), the window class (only to skip the desktop, lock screen and shell surfaces), the system idle seconds, and a timestamp.
 
 Does not read: screen contents, screenshots, clipboard, keystrokes, pointer positions, accounts, identity or location. Nothing leaves the machine.
 
 ## How it counts
 
-Foreground time accrues whenever a window holds focus. Active time accrues only while idle seconds stay under the threshold (15 s by default, `idleThreshold` in `config.json`). Excluded: this app itself, `LockApp`, `LogonUI`, `ShellExperienceHost`, and the window classes `Progman` / `WorkerW` / `Windows.UI.Core.CoreWindow`. Raw 5-second samples in `raw\YYYY-MM-DD.jsonl` are the single source of truth; daily aggregates are rebuilt from them, so restarts never double-count.
+Foreground time accrues whenever a window holds focus. Active time accrues only while idle seconds stay under the threshold (15 s by default, `idleThreshold` in `config.json`). Excluded: this app itself, `LockApp`, `LogonUI`, `ShellExperienceHost`, and the window classes `Progman` / `WorkerW` / `Windows.UI.Core.CoreWindow`. Two extra switches in the Tracking scope dialog skip system shell processes and Windows built-in apps; per-app exclusions match on the process name. Scope only affects aggregation — the raw samples stay untouched. Raw 5-second samples in `raw\YYYY-MM-DD.jsonl` are the single source of truth; daily aggregates are rebuilt from them, so restarts never double-count.
 
 ## Where the data lives
 
@@ -441,7 +505,7 @@ Foreground time accrues whenever a window holds focus. Active time accrues only 
 
 ## Known limitations
 
-5-second granularity; "computer awake" time is approximated by sample coverage (sleep and shutdown break it); only one app counts at a time; process names are not product names; no packaged build yet.
+5-second granularity; "computer awake" time is approximated by sample coverage (sleep and shutdown break it); only one app counts at a time; process names are not product names; a few protected Store apps expose no icon, so they fall back to a letter block; the notification identity depends on a shortcut with an AppUserModelID (generated by `scripts/make-shortcut.ps1`) — delete it and the header falls back to the package name.
 
 ## Privacy
 
@@ -461,14 +525,15 @@ The idea borrows from [ActivityWatch](https://github.com/ActivityWatch/activityw
 | What is counted | every active window, AFK filtered afterwards | foreground window only; tray, minimized and covered windows never count |
 | Two numbers | awake vs AFK | foreground time and active-input time, two rankings, one toggle |
 | Weekly report | none built in | pops up every Monday for last Mon–Sun with dates and week-over-week percentage |
-| App icons | not resolved | resolved from the exe and cached, real icons in the ranking |
+| App icons | not resolved | resolved from the executable through the system API and cached, real icons in the ranking |
+| Tracking scope | logs everything, classify later | system-component and Windows-built-in switches plus per-app exclusions |
 | Keep-alive | restart it yourself | autostart + tray + watchdog |
 | Interface language | English only | full Chinese / English strings, follows the system or switched by hand |
 | Update check | browse the repo yourself | one click in the panel or tray, two channels plus a download-domain allow-list (ported from the same author's PDF tool) |
 | Storage | a database | one JSON per day, readable and deletable |
 | License | MPL-2.0 | GPL-3.0 with attribution terms |
 
-Highlights worth calling out: the "touched means active" metric (15 s threshold) separates leaving a window open from actually using it; the Monday report needs no manual bookkeeping; you can drill from this week → one day → one app's 14-day curve; the bilingual layer is not skin-deep (dates, durations, labels and notifications all translate); the update check reuses the PDF tool's retry, rate-limit and domain-allow-list design, so it fails loudly instead of silently or dangerously; and there is no account and no upload.
+Highlights worth calling out: the "touched means active" metric (15 s threshold) separates leaving a window open from actually using it; the Monday report leads with active input and follows with foreground time, each carrying its own week-over-week percentage; the ranking shows the apps' own icons, resolved from the executable; system shell processes and Windows built-in apps can be skipped with two switches, and any single app can be excluded without touching the raw data; you can drill from this week → one day → one app's 14-day curve; the bilingual layer is not skin-deep (dates, durations, labels and notifications all translate); the update check reuses the PDF tool's retry, rate-limit and domain-allow-list design, so it fails loudly instead of silently or dangerously; and there is no account and no upload.
 
 ## Maintenance & feedback
 

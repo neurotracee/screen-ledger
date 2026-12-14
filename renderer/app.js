@@ -16,15 +16,51 @@ const NAMES = {
   weixin: ['微信', 'WeChat'],
   qq: 'QQ',
   douyin: ['抖音', 'Douyin'],
+  doubao: 'Doubao',
+  opencode: 'OpenCode',
   steam: 'Steam',
+  vlc: 'VLC',
   spotify: 'Spotify',
   potplayermini64: 'PotPlayer',
   potplayermini: 'PotPlayer',
   windowsterminal: ['Windows 终端', 'Windows Terminal'],
+  wt: ['Windows 终端', 'Windows Terminal'],
   powershell: 'PowerShell',
   pwsh: 'PowerShell',
   cmd: ['命令提示符', 'Command Prompt'],
   notepad: ['记事本', 'Notepad'],
+  mspaint: ['画图', 'Paint'],
+  calculator: ['计算器', 'Calculator'],
+  shellhost: 'ShellHost',
+  textinputhost: 'TextInputHost',
+  shellexperiencehost: ['桌面窗口管理', 'Shell Experience'],
+  applicationframehost: 'AppFrameHost',
+  searchapp: ['搜索', 'Search'],
+  startmenuexperiencehost: ['开始菜单', 'Start Menu'],
+  widgetservice: ['小组件', 'Widgets'],
+  systemsettings: ['系统设置', 'Settings'],
+  lockapp: ['锁屏界面', 'Lock screen'],
+  logonui: ['登录界面', 'Sign-in screen'],
+  dwm: ['桌面合成', 'Desktop compositor'],
+  svchost: ['系统服务宿主', 'Service host'],
+  runtimebroker: ['应用权限代理', 'Runtime broker'],
+  ctfmon: ['输入法服务', 'Input service'],
+  sihost: ['Shell 基础设施', 'Shell host'],
+  conhost: ['控制台窗口宿主', 'Console host'],
+  backgroundtaskhost: ['后台任务宿主', 'Background tasks'],
+  smartscreen: ['安全筛选', 'SmartScreen'],
+  securityhealthsystray: ['安全中心托盘', 'Security tray'],
+  musnotificationux: ['更新通知', 'Update prompt'],
+  searchhost: ['搜索体验', 'Search host'],
+  searchui: ['搜索界面', 'Search UI'],
+  widgetboard: ['小组件面板', 'Widget board'],
+  'windows.immersivecontrolpanel': ['系统设置面板', 'Control panel'],
+  phoneexperiencehost: ['手机连接', 'Phone Link'],
+  olk: ['Outlook', 'Outlook'],
+  photos: ['照片', 'Photos'],
+  store: ['Microsoft Store', 'Microsoft Store'],
+  snippingtool: ['截图工具', 'Snipping Tool'],
+  taskmgr: ['任务管理器', 'Task Manager'],
   notion: 'Notion',
   obsidian: 'Obsidian',
   wps: 'WPS',
@@ -291,10 +327,21 @@ let iconMap = {};
 
 async function loadIcons(rows) {
   try {
-    iconMap = (await window.api.appIcons(rows.map((r) => r.p).slice(0, 12))) || {};
+    // 带上采集流水里的 exe 路径，主进程直接拿它解图标，不用满系统反查
+    iconMap =
+      (await window.api.appIcons(rows.slice(0, 12).map((r) => ({ p: r.p, exe: r.exe || null }))) ||
+        {});
   } catch {
     iconMap = {};
   }
+}
+
+// 拿不到图标时才用的首字母兜底：按名字散列出一个柔和底色，一眼能区分不同应用
+function letterAvatar(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) % 360;
+  const txt = pretty(name).slice(0, 1).toUpperCase();
+  return `<span class="letter" style="--h:${h}">${txt}</span>`;
 }
 
 function renderDonut(rows, key) {
@@ -361,8 +408,8 @@ async function renderApps(rows, compare = '') {
       const delta = key === 'fg' ? r.deltaPct : r.actDeltaPct;
       const icon = iconMap[r.p];
       const avatar = icon
-        ? `<img src="${icon}" alt="" draggable="false">`
-        : pretty(r.p).slice(0, 1);
+        ? `<img class="ico" src="${icon}" alt="" draggable="false">`
+        : letterAvatar(r.p);
       const color = PALETTE[i % PALETTE.length];
       return `<div class="app-row" data-proc="${r.p}"
           title="${t('tt.app', { name: pretty(r.p), fg: fmt(r.fg), act: fmt(r.act), share: share.toFixed(1) })}">
@@ -417,9 +464,11 @@ async function renderRecent() {
 /* ---------------- 抽屉 ---------------- */
 
 async function openDrawer(proc) {
+  drawerProc = proc;
   const detail = await window.api.appDetail(proc, 14);
   $('#drawerTitle').textContent = pretty(proc);
   $('#drawerSub').textContent = t('drawer.total', { dur: fmt(detail.total) });
+  syncDrawerExclude();
   const max = Math.max(1, ...detail.series.map((s) => s.fg));
 
   $('#drawerBody').innerHTML = `
@@ -456,6 +505,96 @@ async function openDrawer(proc) {
 $('#drawerClose').addEventListener('click', () => $('#drawer').classList.add('hidden'));
 $('#drawer').addEventListener('click', (e) => {
   if (e.target.id === 'drawer') $('#drawer').classList.add('hidden');
+});
+
+/* ---------------- 统计范围（排除系统应用） ---------------- */
+
+let drawerProc = null;
+let scope = { excludeSystem: true, excludeBuiltin: true, system: [], builtin: [], excluded: [] };
+
+const isManual = (p) => scope.excluded.some((x) => x.toLowerCase() === p.toLowerCase());
+
+function syncDrawerExclude() {
+  const btn = $('#drawerExclude');
+  if (!drawerProc) return;
+  const out = isManual(drawerProc);
+  btn.textContent = t(out ? 'drawer.include' : 'drawer.exclude');
+  btn.dataset.on = out ? '1' : '0';
+}
+
+async function toggleExcluded(proc, on) {
+  scope = await window.api.setExcluded(proc, on);
+  renderScope();
+  syncDrawerExclude();
+  await refresh();
+}
+
+$('#drawerExclude').addEventListener('click', () => {
+  if (!drawerProc) return;
+  toggleExcluded(drawerProc, !isManual(drawerProc));
+});
+
+function chip(label, proc, onClick) {
+  return `<button class="chip" data-proc="${proc}" ${onClick ? '' : 'disabled'}>${label}${
+    onClick ? '<i>×</i>' : ''
+  }</button>`;
+}
+
+function scopeChips(list, dim, max) {
+  const names = [];
+  const seen = new Set();
+  for (const p of list) {
+    const v = NAMES[String(p).toLowerCase()];
+    const n = Array.isArray(v) ? v[LANG === 'en' ? 1 : 0] : v;
+    // 没配显示名的进程不往界面上堆，避免一片英文小写进程名
+    if (!n || seen.has(n)) continue;
+    seen.add(n);
+    names.push(n);
+  }
+  const head = names.slice(0, max);
+  const rest = names.length - head.length;
+  return (
+    head.map((n) => `<span class="chip ${dim ? 'dim' : ''}">${n}</span>`).join('') +
+    (rest > 0
+      ? `<span class="chip more ${dim ? 'dim' : ''}">+${rest}</span>`
+      : '')
+  );
+}
+
+function renderScope() {
+  $('#excludeSystem').checked = scope.excludeSystem !== false;
+  $('#excludeBuiltin').checked = scope.excludeBuiltin !== false;
+  $('#sysChips').innerHTML = scopeChips(scope.system, scope.excludeSystem === false, 9);
+  $('#builtinChips').innerHTML = scopeChips(scope.builtin, scope.excludeBuiltin === false, 6);
+  $('#manualChips').innerHTML = scope.excluded.length
+    ? scope.excluded
+        .map((p) => chip(pretty(p), p, true))
+        .join('')
+    : `<span class="muted">${t('set.empty')}</span>`;
+  $('#manualChips')
+    .querySelectorAll('.chip[data-proc]')
+    .forEach((el) => el.addEventListener('click', () => toggleExcluded(el.dataset.proc, false)));
+}
+
+$('#excludeSystem').addEventListener('change', async (e) => {
+  scope = await window.api.setScope({ excludeSystem: e.target.checked });
+  renderScope();
+  await refresh();
+});
+
+$('#excludeBuiltin').addEventListener('change', async (e) => {
+  scope = await window.api.setScope({ excludeBuiltin: e.target.checked });
+  renderScope();
+  await refresh();
+});
+
+$('#openSettings').addEventListener('click', () => {
+  renderScope();
+  $('#setDlg').classList.remove('hidden');
+});
+$('#setClose').addEventListener('click', () => $('#setDlg').classList.add('hidden'));
+$('#setDlg').addEventListener('click', (e) => {
+  if (e.target.id === 'setDlg') $('#setDlg').classList.add('hidden');
 });
 
 /* ---------------- 检查更新 ---------------- */
@@ -552,11 +691,23 @@ $('#checkUpdate').addEventListener('click', async () => {
 
 window.api.onUpdateResult((res) => renderUpdate(res));
 
+// 点通知回到面板：周报直接跳到本周，更新提示直接把检查结果摊开
+window.api.onToastOpen(async (view) => {
+  if (view === 'week') {
+    switchView('week', 0);
+    await refresh();
+  } else if (view === 'update') {
+    $('#checkUpdate').click();
+  }
+});
+
 /* ---------------- 语言 ---------------- */
 
 async function switchLang(lang, persist = true) {
   LANG = I18N.normalize(lang);
   applyStatic();
+  renderScope();
+  syncDrawerExclude();
   if (persist) await window.api.setLang(LANG);
   await refresh();
   if (lastUpdate) renderUpdate(lastUpdate);
@@ -617,25 +768,24 @@ $('#openRepo').addEventListener('click', () => window.api.openRepo());
 
 window.api.onWeeklyReport((report) => {
   const banner = $('#banner');
-  const trend =
-    report.deltaFgPct === null
-      ? ''
-      : t(report.deltaFgPct >= 0 ? 'banner.up' : 'banner.down', {
-          pct: Math.abs(report.deltaFgPct).toFixed(1),
-        });
-  banner.innerHTML = `<strong>${t('banner.title', { from: report.from, to: report.to })}</strong><br/>${t('banner.body', {
-    fg: fmt(report.fg),
-    act: fmt(report.act),
-    trend,
-  })}`;
+  const trend = (p) =>
+    p === null || p === undefined || !Number.isFinite(p)
+      ? t('trend.none')
+      : t(p >= 0 ? 'trend.up' : 'trend.down', { pct: Math.abs(p).toFixed(1) });
+  // 先活跃输入、再前台（含挂机），两行都带比上周的涨跌
+  banner.innerHTML = `<strong>${t('banner.title', { from: report.from, to: report.to })}</strong>
+    <div class="banner-line">${t('banner.active', { act: fmt(report.act), trend: trend(report.deltaActPct) })}</div>
+    <div class="banner-line">${t('banner.fore', { fg: fmt(report.fg), trend: trend(report.deltaFgPct) })}</div>`;
   banner.classList.remove('hidden');
 });
 
 (async function init() {
   const settings = await window.api.settings();
   state.settings = settings;
+  scope = settings.scope || scope;
   LANG = I18N.normalize(settings.lang);
   applyStatic();
+  renderScope();
   if (settings.version) $('#verText').textContent = t('side.version', { ver: settings.version });
   $('#autoCheck').checked = settings.autoCheck !== false;
 

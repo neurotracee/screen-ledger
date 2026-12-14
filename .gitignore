@@ -4,3 +4,4 @@ dist/
 *.log
 shot*.png
 run-*.log
+icon-test/
