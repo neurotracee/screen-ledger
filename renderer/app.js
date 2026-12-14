@@ -103,7 +103,7 @@ function fmtShort(sec) {
 
 function deltaNode(pctValue, suffix = '') {
   if (pctValue === null || pctValue === undefined || !Number.isFinite(pctValue)) {
-    return '<span class="flat">—</span>';
+    return `<span class="flat">${t('trend.none')}</span>`;
   }
   const up = pctValue >= 0.05;
   const down = pctValue <= -0.05;
@@ -249,7 +249,7 @@ function renderWeek(data) {
     </div>
     <div class="kpi">
       <div class="label">${t('kpi.vsPrevWeek')}</div>
-      <div class="value">${data.deltaFgPct === null ? '—' : `${data.deltaFgPct >= 0 ? '+' : ''}${data.deltaFgPct.toFixed(1)}<small>%</small>`}</div>
+      <div class="value">${data.deltaFgPct === null ? t('trend.none') : `${data.deltaFgPct >= 0 ? '+' : ''}${data.deltaFgPct.toFixed(1)}<small>%</small>`}</div>
       <div class="delta ${data.deltaFgPct >= 0 ? 'up' : 'down'}">${data.deltaFgSec === null ? t('kpi.noPrev') : `${t(data.deltaFgSec >= 0 ? 'kpi.changeMore' : 'kpi.changeLess')} ${fmt(Math.abs(data.deltaFgSec))}`}</div>
     </div>`;
 
