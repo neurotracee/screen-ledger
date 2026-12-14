@@ -10,7 +10,7 @@
     "shot": "electron . --screenshot",
     "hero": "electron scripts/shoot-hero.js",
     "demo": "node scripts/make-demo.js",
-    "dist": "electron-packager . ScreenLedger --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --prune=true",
+    "dist": "electron-packager . ScreenLedger --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --prune=true --ignore=\"^/(\\.demo|dist|docs|\\.git|icon-test|shot-|toast-|\\.tmp-|\\.github|\\.signpath|packaging|scripts|.*\\.log$|README|llms|MODIFICATIONS|CODE_SIGNING_POLICY)\" --win32metadata.CompanyName=\"Screen Ledger\" --win32metadata.ProductName=\"屏幕时间账本\" --win32metadata.FileDescription=\"屏幕时间账本\"",
     "portable": "pwsh -NoProfile -File scripts/prepare-portable.ps1"
   },
   "devDependencies": {

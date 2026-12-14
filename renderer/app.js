@@ -595,7 +595,7 @@ $('#excludeBuiltin').addEventListener('change', async (e) => {
 
 $('#openSettings').addEventListener('click', () => {
   renderScope();
-  $('#autoCheckSet').checked = state.settings ? state.settings.autoCheck !== false : true;
+  syncUpdateControls();
   $('#setDlg').classList.remove('hidden');
 });
 $('#setClose').addEventListener('click', () => $('#setDlg').classList.add('hidden'));
@@ -603,10 +603,43 @@ $('#setDlg').addEventListener('click', (e) => {
   if (e.target.id === 'setDlg') $('#setDlg').classList.add('hidden');
 });
 
-$('#autoCheckSet').addEventListener('change', async (e) => {
-  await window.api.setAutoCheck(e.target.checked);
-  if (state.settings) state.settings.autoCheck = e.target.checked;
-  $('#autoCheck').checked = e.target.checked;
+/* 更新检查方式：自动（启动时静默查一次）/ 手动 */
+function syncUpdateControls() {
+  const s = state.settings || {};
+  const auto = s.autoCheck !== false;
+  $('#checkModeSeg')
+    .querySelectorAll('button')
+    .forEach((b) => b.classList.toggle('on', (b.dataset.mode === 'auto') === auto));
+  // updateSource 的 auto 只是「没选过」，界面上落到实际生效的那个源
+  const src = s.updateChannel || (s.updateSource === 'github' ? 'github' : 'gitee');
+  $('#srcGitee').checked = src !== 'github';
+  $('#srcGithub').checked = src === 'github';
+  $('#srcGitee').closest('.radio-card').classList.toggle('on', src !== 'github');
+  $('#srcGithub').closest('.radio-card').classList.toggle('on', src === 'github');
+}
+
+$('#checkModeSeg').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  const auto = btn.dataset.mode === 'auto';
+  await window.api.setAutoCheck(auto);
+  if (state.settings) state.settings.autoCheck = auto;
+  const box = $('#autoCheck');
+  if (box) box.checked = auto;
+  syncUpdateControls();
+});
+
+$('#checkModeSeg').addEventListener('change', () => {});
+
+document.querySelectorAll('input[name="updSource"]').forEach((el) => {
+  el.addEventListener('change', async () => {
+    const res = await window.api.setUpdateSource(el.value);
+    if (state.settings) {
+      state.settings.updateSource = res.updateSource;
+      state.settings.updateChannel = res.updateChannel;
+    }
+    syncUpdateControls();
+  });
 });
 
 const repoUrl = () => (state.settings && state.settings.repo) || 'https://github.com/neurotracee/screen-ledger';
@@ -807,7 +840,7 @@ window.api.onWeeklyReport((report) => {
   renderScope();
   if (settings.version) $('#verText').textContent = t('side.version', { ver: settings.version });
   $('#autoCheck').checked = settings.autoCheck !== false;
-  $('#autoCheckSet').checked = settings.autoCheck !== false;
+  syncUpdateControls();
 
   const data = await window.api.day();
   renderDay(data);

@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('api', {
   setLang: (lang) => ipcRenderer.invoke('set-lang', lang),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   setAutoCheck: (on) => ipcRenderer.invoke('set-auto-check', on),
+  setUpdateSource: (src) => ipcRenderer.invoke('set-update-source', src),
   skipVersion: (ver) => ipcRenderer.invoke('skip-version', ver),
   onWeeklyReport: (cb) => ipcRenderer.on('weekly-report', (_e, payload) => cb(payload)),
   onUpdateResult: (cb) => ipcRenderer.on('update-result', (_e, payload) => cb(payload)),

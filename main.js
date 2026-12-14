@@ -1002,6 +1002,14 @@ ipcMain.handle('set-auto-check', (_e, on) => {
   return config.autoCheck;
 });
 
+// 更新源：gitee / github。界面上只给这两个单选，auto 只作为「没选过」的默认值保留
+ipcMain.handle('set-update-source', (_e, src) => {
+  const v = String(src || '');
+  if (v === 'gitee' || v === 'github' || v === 'auto') config.updateSource = v;
+  saveConfig();
+  return { updateSource: config.updateSource, updateChannel: updater.resolveSource(config.updateSource, uiLang()) };
+});
+
 ipcMain.handle('skip-version', (_e, ver) => {
   config.updDismissed = String(ver || '');
   saveConfig();

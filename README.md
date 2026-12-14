@@ -107,6 +107,8 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 
 国内下载不动 GitHub 的话，用 Gitee 镜像，附件是同一个包：[gitee.com/bio234/screen-ledger/releases/latest](https://gitee.com/bio234/screen-ledger/releases/latest)。软件里的「检查更新」中文界面会先走 Gitee。
 
+**Gitee 只放最新版附件**（那边单个附件上限 100 MB，只够放一个包）。想看历代旧版和完整更新记录，去 [GitHub Releases](https://github.com/neurotracee/screen-ledger/releases)；Gitee 上保留 Release 文字，附件只留当前最新那一份。
+
 ## 代码签名政策 · Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
@@ -451,6 +453,8 @@ The button above opens the current release page. Windows 10 / 11 x64 gets one pa
 - The first launch may show "Windows protected your PC" — choose **More info → Run anyway**; that is the normal prompt for an unsigned build.
 
 If GitHub downloads are slow, the Gitee mirror carries the identical package: [gitee.com/bio234/screen-ledger/releases/latest](https://gitee.com/bio234/screen-ledger/releases/latest).
+
+**The Gitee mirror keeps the latest attachment only** — its per-file upload limit is 100 MB, which fits one package. For older versions and the full release history, use [GitHub Releases](https://github.com/neurotracee/screen-ledger/releases); the Gitee side keeps the release notes but only the current file.
 
 ## Code signing policy
 

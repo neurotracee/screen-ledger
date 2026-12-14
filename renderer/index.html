@@ -160,25 +160,53 @@
           </div>
 
           <div class="set-group">
-            <h4 data-i18n="set.update">更新</h4>
-            <label class="chk big">
-              <input type="checkbox" id="autoCheckSet" />
-              <span data-i18n="set.auto">启动时自动检查更新</span>
-            </label>
-            <button id="checkUpdate" class="ghost" data-i18n="side.check">检查更新</button>
-          </div>
-
-          <div class="set-group">
             <h4 data-i18n="set.data">数据</h4>
             <button id="openData" class="ghost" data-i18n="side.openData">打开数据目录</button>
             <p class="set-note" data-i18n="set.dataNote">一天一个 JSON，删掉即清零，不上传。</p>
           </div>
+        </div>
 
+        <div class="set-group wide">
+          <h4 data-i18n="set.update">更新</h4>
+          <div class="upd-grid">
+            <div>
+              <p class="set-sub" data-i18n="set.checkMode">更新检查方式</p>
+              <div class="seg2" id="checkModeSeg" role="group">
+                <button type="button" data-mode="auto" data-i18n="set.modeAuto">自动检查（启动时）</button>
+                <button type="button" data-mode="manual" data-i18n="set.modeManual">手动检查</button>
+              </div>
+              <p class="set-note" data-i18n="set.modeNote">自动：每次启动在后台静默查一次，没网就不响。手动：只有点下面的「检查更新」才联网。</p>
+            </div>
+            <div>
+              <p class="set-sub" data-i18n="set.source">更新源</p>
+              <label class="radio-card">
+                <input type="radio" name="updSource" value="gitee" id="srcGitee" />
+                <span class="dot"></span>
+                <span class="txt"><strong data-i18n="set.srcGitee">Gitee（建议中国大陆用户）</strong></span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="updSource" value="github" id="srcGithub" />
+                <span class="dot"></span>
+                <span class="txt"><strong data-i18n="set.srcGithub">GitHub（海外用户）</strong></span>
+              </label>
+              <p class="set-note" data-i18n="set.sourceNote">默认 Gitee；只有系统语言不是中文、时区也不在东八区才默认 GitHub。选中的源连不上会自动换另一个再试，换的时候界面上会说明。</p>
+            </div>
+          </div>
+          <div class="upd-actions"><button id="checkUpdate" class="ghost" data-i18n="side.check">检查更新</button></div>
+        </div>
+
+        <div class="set-grid">
           <div class="set-group about">
             <h4 data-i18n="set.about">关于</h4>
             <button id="setRepo" class="link-btn">github.com/neurotracee/screen-ledger</button>
             <button id="setDiff" class="link-btn" data-i18n="set.diff">与原版的差异：保留 / 删除 / 新增</button>
             <p class="set-note" data-i18n="set.diffNote">逐版说明见 Releases。</p>
+          </div>
+
+          <div class="set-group thanks">
+            <h4 data-i18n="set.thanks">赞赏</h4>
+            <img class="qr" src="thanks-qr.png" alt="赞赏码" />
+            <p class="set-note" data-i18n="set.thanksNote">如果有帮助，可以请我喝杯奶茶。完全自愿，不打赏也一样免费、功能不缺。</p>
           </div>
         </div>
 

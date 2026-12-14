@@ -394,4 +394,49 @@ button.chip:hover { border-color: #d5d9e8; background: #fff; }
 .set-grid .set-group { margin-top: 0; padding-top: 0; border-top: 0; }
 .set-group.wide { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .set-grid .link-btn { font-size: 11.5px; }
-.set-card { max-height: 84vh; overflow-y: auto; }
+.set-card { width: 640px; max-height: 86vh; overflow-y: auto; }
+
+/* 更新检查方式：两段式切换 */
+.set-sub { margin: 14px 0 6px; font-size: 11.5px; color: #8b91a4; }
+.set-sub:first-of-type { margin-top: 10px; }
+.seg2 { display: flex; background: #eceef7; border-radius: 12px; padding: 3px; }
+.seg2 button {
+  flex: 1; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent;
+  font-size: 12.5px; color: #6b7185; cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.seg2 button.on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 2px 8px rgba(30, 40, 80, .1); }
+
+/* 更新源：单选卡片 */
+.radio-card {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px;
+  padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1px solid #e4e7f2; background: #f7f8fd;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.radio-card input { position: absolute; opacity: 0; pointer-events: none; }
+.radio-card .dot {
+  width: 16px; height: 16px; flex: 0 0 16px; border-radius: 50%;
+  border: 2px solid #b6bccd; background: #fff; display: grid; place-items: center;
+  transition: border-color .15s;
+}
+.radio-card .dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
+.radio-card.on .dot { border-color: var(--purple); }
+.radio-card.on .dot::after { background: var(--purple); }
+.radio-card.on { border-color: rgba(124, 108, 255, .55); background: #f2f0ff; box-shadow: 0 0 0 3px rgba(124, 108, 255, .08); }
+.radio-card .txt { font-size: 12.5px; color: #4a5064; }
+.radio-card.on .txt { color: var(--ink); }
+.radio-card .txt strong { font-weight: 700; }
+
+/* 更新：左边检查方式、右边更新源，两列并排省高度 */
+.upd-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; align-items: start; }
+.upd-grid .set-sub { margin-top: 8px; }
+.upd-grid .set-note { margin-top: 8px; }
+.upd-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.upd-actions .ghost { margin-top: 0; }
+
+/* 赞赏码 */
+.set-group.thanks .qr {
+  display: block; width: 132px; height: auto; margin-top: 8px;
+  border-radius: 10px; background: #fff;
+}
