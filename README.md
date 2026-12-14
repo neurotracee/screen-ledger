@@ -33,17 +33,15 @@
 
 ---
 
-Windows 一直没有手机那种「屏幕使用时间」面板。这个项目补上它：开机就在后台守着，每 5 秒看一眼前台窗口是谁，把时间按应用记下来，给你一张自己的时间账。
+Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：开机后常驻托盘，每 5 秒记录一次前台窗口，按应用累计成日、周账目。
 
-默认不联网：只有你点「检查更新」、或开着启动自动检查时，才读一次 GitHub 的公开版本号；不上传、不需要账号、不读屏幕内容。数据全在本机，是一个个 JSON 文件，随时可以自己删。
+默认离线。只有「检查更新」会联网读一次 GitHub 的公开版本号，不需要账号，也不上传数据。记录保存在本机的 JSON 文件里，删掉数据目录即清零。
 
-**界面是中英双语**：侧栏左下角或托盘菜单随时切，日期、星期、时长写法都跟着换，默认跟随系统语言。
+界面提供完整的中英两套文案，侧栏或托盘可随时切换，日期与时长写法随之调整，默认跟随系统语言。
 
-**排行榜上是真图标**：采集时顺手记下前台窗口的 exe 路径，界面直接按它取系统图标并缓存到 `data\icons`，所以豆包、Edge、Word、VLC 显示的都是软件自己的图标，不是「豆包」的首字母。
+应用榜显示系统识别的真实图标。长期驻留的系统壳程序与 Windows 内置应用默认不计入统计，可在侧栏「统计设置」中调整，单个应用也能单独排除；原始采样照旧保留，开关恢复后统计随之回来。
 
-**统计范围自己定**：侧栏「统计设置」里两个开关——排除系统组件（ShellHost、TextInputHost、搜索、开始菜单这类一直前台但不算在用的进程）、排除 Windows 自带应用（资源管理器、终端、记事本）；还能在应用抽屉里对单个软件点「不统计这个应用」。原始流水一条不删，关掉开关数据就原样回来。
-
-**周报是自动的**：每周一弹一次上周（周一到周日，带具体年月日）的报告，两行字——先「活跃输入」、再「前台（含挂机）」，各自给出**相较前一周的涨跌百分比**；点进面板还能看每个应用各自的涨跌、最近 8 周的走势、单个应用近 14 天的曲线。通知头里显示的是「屏幕时间账本」加应用图标，点一下直接回到面板。
+每周一自动生成上周（周一至周日）报告，分「活跃输入」与「前台（含挂机）」两行，各自给出与上周相比的百分比变化。点通知或横幅可回到对应视图，并下钻到单个应用近两周的曲线。
 
 ---
 
@@ -376,19 +374,17 @@ GNU General Public License for more details.
   <a href="https://github.com/neurotracee/screen-ledger"><img alt="Platform Windows 10 / 11" src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-2563EB?style=flat-square&labelColor=1E293B"></a>
 </p>
 
-Windows never had the phone-style "screen time" panel. This project adds one: it sits in the tray from boot, looks at the foreground window every five seconds, and books the time per application.
+Windows has never had a phone-style "screen time" panel. This program adds one: it stays in the tray from boot, records the foreground window every five seconds, and accumulates the time per application into daily and weekly totals.
 
-**Foreground only.** Minimized windows, tray-only windows and windows covered by another window are never counted. **Two metrics, side by side:** total foreground time, and "active input" time that only accumulates when the mouse, trackpad, touchscreen or keyboard was touched within the last 15 seconds. Switching the toggle recomputes every share percentage.
+Only the window actually in front is counted — minimized, tray-only or covered windows are never timed. Two numbers sit side by side: foreground time, and active input, which accrues only while the keyboard, mouse or touchscreen was used within the last 15 seconds.
 
-**Bilingual by design:** Chinese and English are both first-class; switch in the sidebar or the tray menu, and dates, weekday names, duration wording and labels all follow. Defaults to the system language.
+Offline by default. Only the update check reads GitHub's public version numbers, once; no account, no upload. Records are plain JSON on this machine — delete the data folder and they are gone.
 
-**Offline unless you ask:** the only network access is an update check, triggered by you or by the optional "check at launch" — it reads public version numbers only and never uploads anything.
+Both interfaces are fully translated. Switch from the sidebar or the tray menu; dates and duration wording follow. Defaults to the system language.
 
-**Real app icons, not letter blocks.** The sampler also records the executable path of the foreground window; the UI pulls the icon from the system for that exe and caches it locally, so Doubao, Edge, Word and VLC show their own icons.
+The ranking shows the icons Windows itself reports. Shell processes that stay in front and Windows built-in apps are left out of the totals by default; change that in Tracking scope, or exclude a single app. Raw samples are kept, so the numbers come back when the switches do.
 
-**You decide what counts.** Two switches in the sidebar's Tracking scope dialog exclude shell/system components (ShellHost, TextInputHost, search, Start menu…) and Windows built-in apps (File Explorer, Terminal, Notepad); any single app can be excluded from its drawer. Raw samples are never deleted — turn the switches back and the numbers return.
-
-Every Monday it pops up one report for the previous Monday–Sunday with the exact dates: **active input first, then foreground time including idle**, each line carrying its own week-over-week percentage. Drilling into any app shows its own day-by-day change over the last 14 days. The notification header shows the app name and icon, and clicking it brings the panel back.
+Every Monday it writes the previous week's report (Monday to Sunday) as two lines: active input first, then foreground time including idle, each with its change against the week before. The notification or banner opens the matching view, and from there you can drill into any app's last two weeks.
 
 ## Screenshots
 
