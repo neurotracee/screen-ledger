@@ -73,6 +73,9 @@ for (const name of fs.readdirSync(ROOT)) {
   }
 }
 
+// 1024 源图只用于出图，不进包
+fs.rmSync(path.join(APP, 'assets', 'icon-1024.png'), { force: true });
+
 // 必需的生产依赖
 const keep = ['electron-log'];
 for (const dep of keep) {

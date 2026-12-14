@@ -46,9 +46,8 @@ body[data-lang="en"] .side { width: 252px; flex-basis: 252px; }
 
 .logo {
   width: 38px; height: 38px; border-radius: 12px;
-  background: linear-gradient(135deg, #7c6cff, #4f8dff);
-  display: grid; place-items: center;
-  box-shadow: 0 6px 16px rgba(108, 92, 231, 0.28);
+  display: block; object-fit: contain;
+  box-shadow: 0 6px 16px rgba(244, 120, 44, 0.26);
 }
 
 .brand-name { font-weight: 700; font-size: 15px; }
