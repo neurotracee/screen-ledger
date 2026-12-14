@@ -20,6 +20,10 @@ if (Test-Path $src) {
   throw "no packaged output under $dist"
 }
 
+
+# 桌面/开始菜单快捷方式指向这个独立 ico（换图标来源才能绕开资源管理器的旧图标缓存）
+Copy-Item (Join-Path $Root 'assets\icon.ico') (Join-Path $dst 'icon.ico') -Force
+
 # 语言包瘦身：Electron 界面语言由程序自己控制，系统对话框留中英文即可
 $keep = @('zh-CN.pak', 'zh-TW.pak', 'en-US.pak', 'en-GB.pak')
 Get-ChildItem (Join-Path $dst 'locales') -Filter *.pak | Where-Object { $keep -notcontains $_.Name } | Remove-Item -Force
