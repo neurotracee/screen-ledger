@@ -10,8 +10,10 @@ Windows 的前台窗口计时器：每 5 秒采样一次前台进程 + 系统空
 
 - **只统计前台**：托盘、最小化、被覆盖的窗口一律不计时；桌面、锁屏、开始菜单、本程序自己都在排除名单里。
 - **两套口径不可合并**：`fg` = 前台时长（不看有没有动手）；`act` = 活跃输入时长（仅 `idle < idleThreshold`，默认 15 秒）。界面切换口径时，占比与排行必须整体重算。
-- **raw 是唯一事实来源**：`data/raw/YYYY-MM-DD.jsonl` 每 5 秒一行 `{"t":epoch,"p":"进程名","i":空闲秒数}`；`data/days/*.json` 由 raw 重建，禁止在 days 上增量累加（会导致重启重复计时）。
-- **周报**：周一触发，ISO 周编号（如 `2026-W49`），同一周只弹一次（`config.json` 的 `lastWeeklyReport`）。
+- **raw 是唯一事实来源**：`data/raw/YYYY-MM-DD.jsonl` 每 5 秒一行 `{"t":epoch,"p":"进程名","i":空闲秒数,"e":"exe 绝对路径"}`（`e` 只用于取应用图标）；`data/days/*.json` 由 raw 重建，禁止在 days 上增量累加（会导致重启重复计时）。
+- **周报**：周一触发，ISO 周编号（如 `2026-W49`），同一周只弹一次（`config.json` 的 `lastWeeklyReport`）。正文两行：先活跃输入、再前台含挂机，各自带与上周的百分比。
+otify.weeklyActive` / 
+otify.weeklyForeground` 两个键不能漏，否则通知里会出现裸键。
 - **协议**：GPL-3.0-only + ADDITIONAL-TERMS（必须在程序里保留署名与原仓库地址）。不要把协议改成 MIT/Apache。
 
 ## 文件地图
@@ -25,6 +27,8 @@ Windows 的前台窗口计时器：每 5 秒采样一次前台进程 + 系统空
 | `update.js` | 检查更新：双通道、四段版本号、限流与白名单（逻辑移植自 pdfmask_update.py） |
 | `sidecar/tracker.ps1` | Win32 采样器，5 秒一行 JSON 追加 |
 | `scripts/watchdog.ps1` | 进程外看门狗，由计划任务 `ScreenLedgerWatchdog` 每 5 分钟调用 |
+| `scripts/make-demo.js` | 生成 14 天演示数据（含真实 exe 路径），供截图与自检 |
+| `scripts/make-shortcut.ps1` | 在开始菜单目录写带 AppUserModelID 的快捷方式，通知头才显示应用名与图标 |
 | `assets/icon.png` `assets/icon.ico` | 应用图标（渐变底 + 三根递增白柱） |
 
 ## 常用命令
@@ -36,6 +40,9 @@ $env:SCREENLEDGER_DATA="<项目>\.demo"; npm start   # 用演示数据跑，不�
 npx electron . --screenshot --shot-view=day # 截图自检，输出 shot-day.png 后退出
 npx electron . --weekly-now                 # 强制触发一次周报，便于调试
 npx electron . --screenshot --lang=en       # 英文界面截图
+npx electron . --screenshot --shot-settings  # 截「统计设置」弹窗
+npx electron . --screenshot --shot-banner    # 截周报横幅
+npm run dist                                # 打便携版到 dist\ScreenLedger-win32-x64
 npx electron scripts/test-update.js         # 命令行跑一次检查更新（不经过界面）
 ```
 
