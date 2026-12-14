@@ -2,6 +2,8 @@ name: build
 
 # 从源码构建便携包；如果配置了 SignPath 的密钥，就在同一轮里提交签名请求。
 # 没配密钥时只产出未签名包，方便 fork 和本地验证。
+# 现状（2026-12-14）：SignPath Foundation 的免费签名申请未获批准，签名 job 处于停用状态；
+# 换成付费证书或其他签名服务后，需要改这一段的 vars/secrets 名称再启用。
 on:
   push:
     tags:

@@ -113,16 +113,20 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 
 **Gitee 只放最新版附件**（那边单个附件上限 100 MiB，只够放一个包）。想看历代旧版和完整更新记录，去 [GitHub Releases](https://github.com/neurotracee/screen-ledger/releases)；Gitee 上保留 Release 文字，附件只留当前最新那一份。
 
-## 代码签名政策 · Code signing policy
+## 代码签名状态 · Code signing status
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+**当前版本未做代码签名。** 首次运行若出现「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可——这是无签名程序的正常提示，不影响任何功能。
 
 - Committers and reviewers：[neurotracee](https://github.com/neurotracee)
 - Approvers：[neurotracee](https://github.com/neurotracee)
 
+2026-12-14 曾向 SignPath Foundation（免费为开源项目提供签名）提交申请，未获批准，因此目前没有免费托管签名；商业证书需付费并完成实名核验，暂未办理。签名到位后，只对由 CI 从本仓库源码构建的产物签名，不接受手工上传的二进制。
+
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.（本程序默认不联网；只有你点「检查更新」或开着启动自动检查时，才读一次公开版本号。）
 
-签名流程、CI 配置与隐私细节见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
+Nothing in this repository is code-signed today. If you see the SmartScreen prompt on first launch, choose **More info → Run anyway**; it does not affect any feature. A SignPath Foundation application (free signing for open source) was submitted on 2026-12-14 and was not approved; a paid certificate has not been purchased. Once signing exists, only CI-built artifacts from this repository will be signed.
+
+细节见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
 
 **给开发者**：从源码跑或自己打包，需要 Node.js 18+（开发时用的是 v22）。
 
@@ -464,16 +468,18 @@ If GitHub downloads are slow, the Gitee mirror carries the identical package: [g
 
 **The Gitee mirror keeps the latest attachment only** — its per-file upload limit is 100 MiB, which fits one package. For older versions and the full release history, use [GitHub Releases](https://github.com/neurotracee/screen-ledger/releases); the Gitee side keeps the release notes but only the current file.
 
-## Code signing policy
+## Code signing status
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+**The current build is unsigned.** If SmartScreen shows "Windows protected your PC" on first launch, choose **More info → Run anyway** — the normal prompt for an unsigned binary, with no effect on any feature.
 
 - Committers and reviewers: [neurotracee](https://github.com/neurotracee)
 - Approvers: [neurotracee](https://github.com/neurotracee)
 
+A [SignPath Foundation](https://signpath.org/) application (free signing for open source) was submitted on 2026-12-14 and was **not approved**; a paid certificate has not been purchased yet. If signing ever lands, only artifacts built by CI from this repository will be signed — never a hand-uploaded binary.
+
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only outbound request is the update check — you trigger it, or you leave "check at launch" enabled — and it reads public release numbers only.
 
-See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for the build and signing pipeline.
+See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for the build pipeline and what unsigned means here.
 
 **For developers**: running from source or building needs Node.js 18+ (developed on v22).
 
