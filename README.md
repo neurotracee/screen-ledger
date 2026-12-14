@@ -107,6 +107,17 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 
 国内下载不动 GitHub 的话，用 Gitee 镜像，附件是同一个包：[gitee.com/bio234/screen-ledger/releases/latest](https://gitee.com/bio234/screen-ledger/releases/latest)。软件里的「检查更新」中文界面会先走 Gitee。
 
+## 代码签名政策 · Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- Committers and reviewers：[neurotracee](https://github.com/neurotracee)
+- Approvers：[neurotracee](https://github.com/neurotracee)
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.（本程序默认不联网；只有你点「检查更新」或开着启动自动检查时，才读一次公开版本号。）
+
+签名流程、CI 配置与隐私细节见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
+
 **给开发者**：从源码跑或自己打包，需要 Node.js 18+（开发时用的是 v22）。
 
 ```powershell
@@ -440,6 +451,17 @@ The button above opens the current release page. Windows 10 / 11 x64 gets one pa
 - The first launch may show "Windows protected your PC" — choose **More info → Run anyway**; that is the normal prompt for an unsigned build.
 
 If GitHub downloads are slow, the Gitee mirror carries the identical package: [gitee.com/bio234/screen-ledger/releases/latest](https://gitee.com/bio234/screen-ledger/releases/latest).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- Committers and reviewers: [neurotracee](https://github.com/neurotracee)
+- Approvers: [neurotracee](https://github.com/neurotracee)
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only outbound request is the update check — you trigger it, or you leave "check at launch" enabled — and it reads public release numbers only.
+
+See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for the build and signing pipeline.
 
 **For developers**: running from source or building needs Node.js 18+ (developed on v22).
 

@@ -1,0 +1,71 @@
+name: build
+
+# 从源码构建便携包；如果配置了 SignPath 的密钥，就在同一轮里提交签名请求。
+# 没配密钥时只产出未签名包，方便 fork 和本地验证。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package
+        run: npx electron-packager . ScreenLedger --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --prune=true --win32metadata.CompanyName="Screen Ledger" --win32metadata.ProductName="屏幕时间账本" --win32metadata.FileDescription="屏幕时间账本"
+
+      - name: Prepare portable folder and zip
+        run: pwsh -NoProfile -File scripts/prepare-portable.ps1
+
+      - name: Upload unsigned artifact
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: portable-unsigned
+          path: dist/ScreenLedger-*-win-x64-portable.zip
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable-unsigned
+          path: unsigned
+
+      - name: Submit signing request to SignPath
+        id: signpath
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: portable-zip
+          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-signed
+          path: signed/*.zip
+          if-no-files-found: error
