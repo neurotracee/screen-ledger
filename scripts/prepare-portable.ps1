@@ -1,0 +1,48 @@
+﻿# 打包后处理：把 electron-packager 的产物整理成「解压即用」的便携包。
+# 1) 只留中英文语言包，把体积压到 100 MB 以内（Gitee 单附件上限 100 MB）
+# 2) 目录改名为「屏幕时间账本」，把使用说明放进去
+# 3) 在 dist 目录内压缩，保证 zip 第一层就是「屏幕时间账本\ScreenLedger.exe」
+param(
+  [string]$Root = (Split-Path -Parent $PSScriptRoot),
+  [string]$Version = ''
+)
+$ErrorActionPreference = 'Stop'
+$sevenZip = 'C:\Program Files\7-Zip\7z.exe'
+if (-not (Test-Path $sevenZip)) { throw 'need 7-Zip at C:\Program Files\7-Zip\7z.exe' }
+
+$dist = Join-Path $Root 'dist'
+$src = Join-Path $dist 'ScreenLedger-win32-x64'
+$dst = Join-Path $dist '屏幕时间账本'
+if (Test-Path $src) {
+  if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+  Rename-Item $src '屏幕时间账本'
+} elseif (-not (Test-Path $dst)) {
+  throw "no packaged output under $dist"
+}
+
+# 语言包瘦身：Electron 界面语言由程序自己控制，系统对话框留中英文即可
+$keep = @('zh-CN.pak', 'zh-TW.pak', 'en-US.pak', 'en-GB.pak')
+Get-ChildItem (Join-Path $dst 'locales') -Filter *.pak | Where-Object { $keep -notcontains $_.Name } | Remove-Item -Force
+
+# 使用说明（UTF-8 BOM，记事本才不乱码）
+$note = Join-Path $Root 'packaging\使用说明.txt'
+if (Test-Path $note) {
+  $text = [IO.File]::ReadAllText($note, [Text.UTF8Encoding]::new($false))
+  [IO.File]::WriteAllText((Join-Path $dst '使用说明.txt'), $text, [Text.UTF8Encoding]::new($true))
+}
+
+$ver = $Version
+if (-not $ver) {
+  $pkg = [IO.File]::ReadAllText((Join-Path $Root 'package.json'), [Text.UTF8Encoding]::new($false))
+  if ($pkg -match '"version"\s*:\s*"([^"]+)"') { $ver = $Matches[1] } else { throw 'version not found in package.json' }
+}
+$zip = Join-Path $dist "ScreenLedger-$ver-win-x64-portable.zip"
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Push-Location $dist
+try {
+  & $sevenZip a -tzip -mx=9 -mm=Deflate $zip '屏幕时间账本' | Out-Null
+} finally {
+  Pop-Location
+}
+$mb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+Write-Output "zip: $zip ($mb MB)"

@@ -105,6 +105,8 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 - 文件夹里附了一份 `使用说明.txt`，写了解压、开机自启和看门狗三条命令，照着抄即可。
 - 第一次运行 Windows 可能会弹「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可；这是没有代码签名的正常提示。
 
+国内下载不动 GitHub 的话，用 Gitee 镜像，附件是同一个包：[gitee.com/bio234/screen-ledger/releases/latest](https://gitee.com/bio234/screen-ledger/releases/latest)。软件里的「检查更新」中文界面会先走 Gitee。
+
 **给开发者**：从源码跑或自己打包，需要 Node.js 18+（开发时用的是 v22）。
 
 ```powershell
@@ -426,7 +428,6 @@ Available from the sidebar button and the tray menu. The logic is ported from th
 - Can be turned off: "check at launch" lives in the dialog (`autoCheck`), and "skip this version" records `updDismissed` so the same version stops nagging.
 
 ## Download & install
-## Download & install
 
 <p align="center">
   <a href="https://github.com/neurotracee/screen-ledger/releases/latest"><img alt="Download portable build" src="https://img.shields.io/badge/%E2%AC%87%20Download%20portable-Windows%2010%20%2F%2011%20x64-5B6CFF?style=for-the-badge&labelColor=1E293B"></a>
@@ -437,6 +438,8 @@ The button above opens the current release page. Windows 10 / 11 x64 gets one pa
 - **`ScreenLedger-…-win-x64-portable.zip`** — unzip and you get a folder named 「屏幕时间账本」 whose **first level is `ScreenLedger.exe`**: double-click it and tracking starts. No installer, no build step.
 - A `使用说明.txt` inside covers unzipping, autostart and the watchdog in three copy-paste commands.
 - The first launch may show "Windows protected your PC" — choose **More info → Run anyway**; that is the normal prompt for an unsigned build.
+
+If GitHub downloads are slow, the Gitee mirror carries the identical package: [gitee.com/bio234/screen-ledger/releases/latest](https://gitee.com/bio234/screen-ledger/releases/latest).
 
 **For developers**: running from source or building needs Node.js 18+ (developed on v22).
 

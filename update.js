@@ -18,7 +18,7 @@ const https = require('node:https');
 
 const GITHUB_REPO = 'neurotracee/screen-ledger';
 // 镜像到 Gitee 之后填上 'bio234/screen-ledger' 即自动启用第二通道；留空就只有 GitHub。
-const GITEE_REPO = '';
+const GITEE_REPO = 'bio234/screen-ledger';
 
 const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`;
 const GITEE_API = GITEE_REPO ? `https://gitee.com/api/v5/repos/${GITEE_REPO}/releases?per_page=20` : '';

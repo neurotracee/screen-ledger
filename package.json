@@ -10,7 +10,8 @@
     "shot": "electron . --screenshot",
     "hero": "electron scripts/shoot-hero.js",
     "demo": "node scripts/make-demo.js",
-    "dist": "electron-packager . ScreenLedger --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --prune=true"
+    "dist": "electron-packager . ScreenLedger --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --prune=true",
+    "portable": "pwsh -NoProfile -File scripts/prepare-portable.ps1"
   },
   "devDependencies": {
     "@electron/packager": "^18.3.6",
