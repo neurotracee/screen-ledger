@@ -35,6 +35,12 @@ if (Test-Path $note) {
   [IO.File]::WriteAllText((Join-Path $dst '使用说明.txt'), $text, [Text.UTF8Encoding]::new($true))
 }
 
+# 运行残留的调试日志不进包（体积小但会随运行膨胀，用户看着莫名其妙）
+foreach ($junk in @('debug.log')) {
+  $p = Join-Path $dst $junk
+  if (Test-Path $p) { Remove-Item $p -Force }
+}
+
 $ver = $Version
 if (-not $ver) {
   $pkg = [IO.File]::ReadAllText((Join-Path $Root 'package.json'), [Text.UTF8Encoding]::new($false))
@@ -44,7 +50,9 @@ $zip = Join-Path $dist "ScreenLedger-$ver-win-x64-portable.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Push-Location $dist
 try {
-  & $sevenZip a -tzip -mx=9 -mm=Deflate $zip '屏幕时间账本' | Out-Null
+  # -mcu=on 强制用 UTF-8 存文件名并置 UTF-8 标志位，否则中文目录名会被写成 GBK 裸字节，
+  # 在 macOS/Linux、7-Zip 或其他非中文 Windows 上解压就是乱码。
+  & $sevenZip a -tzip -mx=9 -mm=Deflate -mcu=on $zip '屏幕时间账本' | Out-Null
 } finally {
   Pop-Location
 }
