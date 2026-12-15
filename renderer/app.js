@@ -643,7 +643,10 @@ document.querySelectorAll('input[name="updSource"]').forEach((el) => {
 });
 
 const repoUrl = () => (state.settings && state.settings.repo) || 'https://github.com/neurotracee/screen-ledger';
+// Gitee 是国内镜像：同一个版本、同一份代码，网络不通时给用户一个能打开的入口
+const giteeUrl = () => (state.settings && state.settings.gitee) || 'https://gitee.com/bio234/screen-ledger';
 $('#setRepo').addEventListener('click', () => window.api.openUrl(repoUrl()));
+$('#setRepoGitee').addEventListener('click', () => window.api.openUrl(giteeUrl()));
 $('#setDiff').addEventListener('click', () =>
   window.api.openUrl(`${repoUrl()}/blob/main/MODIFICATIONS.md`),
 );

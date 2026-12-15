@@ -16,6 +16,8 @@ updater.setVersionForUA(APP_VERSION);
 
 // 署名与仓库地址：ADDITIONAL-TERMS 要求「让使用者看得见」，所以托盘菜单与面板页脚都放一份
 const REPO_URL = 'https://github.com/neurotracee/screen-ledger';
+// 国内镜像；两个仓库同代码同版本，GitHub 打不开时用户可以走这里
+const GITEE_URL = 'https://gitee.com/bio234/screen-ledger';
 
 try {
   app.setAppUserModelId('com.neurotracee.screenledger');
@@ -968,6 +970,7 @@ ipcMain.handle('settings', () => ({
   langPref: config.lang || 'auto',
   version: APP_VERSION,
   repo: REPO_URL,
+  gitee: GITEE_URL,
   autoCheck: config.autoCheck !== false,
   updateSource: config.updateSource || 'auto',
   updateChannel: updater.resolveSource(config.updateSource, uiLang()),
