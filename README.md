@@ -11,15 +11,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/neurotracee/screen-ledger/stargazers"><img alt="去 GitHub 点 Star" src="https://img.shields.io/badge/%E2%AD%90%20%E5%8E%BB%20GitHub%20%E7%82%B9%20Star-F59E0B?style=for-the-badge&labelColor=1E293B"></a>
-  <a href="https://gitee.com/bio234/screen-ledger/stargazers"><img alt="去 Gitee 点 Star" src="https://img.shields.io/badge/%E2%AD%90%20%E5%8E%BB%20Gitee%20%E7%82%B9%20Star-F59E0B?style=for-the-badge&labelColor=1E293B"></a>
-</p>
-
-<p align="center">
-  <sub>觉得这工具还行，就点个 Star。两个仓库的 Star 是分开算的，心有余力可以两边都点一下——不会重复计数，也不会让你多做什么。</sub>
-</p>
-
-<p align="center">
   <img src="docs/img/hero-zh.png" width="100%" alt="屏幕时间账本主视觉：左边是标题与一句定位，右边是带窗口外壳的本周面板，左下角是小字说明">
 </p>
 
@@ -384,15 +375,6 @@ GNU General Public License for more details.
   <b>Primary repo (GitHub)</b> · <a href="https://github.com/neurotracee/screen-ledger">neurotracee/screen-ledger</a> <sub>created 2026/12/13 (21:09 UTC+8)</sub><br>
   <b>China mirror (Gitee)</b> · <a href="https://gitee.com/bio234/screen-ledger">bio234/screen-ledger</a> <sub>created 2026/12/14 (15:26 UTC+8)</sub><br>
   <sub>Both remotes hold the same code, the same version number, released together. Reading this on GitHub and downloads are slow? Use the <a href="https://gitee.com/bio234/screen-ledger">Gitee mirror</a>. Reading this on Gitee and want the full history? Every past build lives in <a href="https://github.com/neurotracee/screen-ledger/releases">GitHub Releases</a>.</sub>
-</p>
-
-<p align="center">
-  <a href="https://github.com/neurotracee/screen-ledger/stargazers"><img alt="Star on GitHub" src="https://img.shields.io/badge/%E2%AD%90%20Star%20on%20GitHub-F59E0B?style=for-the-badge&labelColor=1E293B"></a>
-  <a href="https://gitee.com/bio234/screen-ledger/stargazers"><img alt="Star on Gitee" src="https://img.shields.io/badge/%E2%AD%90%20Star%20on%20Gitee-F59E0B?style=for-the-badge&labelColor=1E293B"></a>
-</p>
-
-<p align="center">
-  <sub>If this tool earns its place on your desktop, a star is the cheapest way to say so. GitHub and Gitee count stars separately — if you have it in you, star both; it costs you one more click and nothing else.</sub>
 </p>
 
 <p align="center">
