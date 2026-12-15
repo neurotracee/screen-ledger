@@ -647,6 +647,8 @@ const repoUrl = () => (state.settings && state.settings.repo) || 'https://github
 const giteeUrl = () => (state.settings && state.settings.gitee) || 'https://gitee.com/bio234/screen-ledger';
 $('#setRepo').addEventListener('click', () => window.api.openUrl(repoUrl()));
 $('#setRepoGitee').addEventListener('click', () => window.api.openUrl(giteeUrl()));
+$('#starGh').addEventListener('click', () => window.api.openUrl(repoUrl()));
+$('#starGitee').addEventListener('click', () => window.api.openUrl(giteeUrl()));
 $('#setDiff').addEventListener('click', () =>
   window.api.openUrl(`${repoUrl()}/blob/main/MODIFICATIONS.md`),
 );
