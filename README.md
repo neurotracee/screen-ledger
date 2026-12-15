@@ -5,7 +5,9 @@
 </p>
 
 <p align="center">
-  <sub>仓库创建：GitHub 2026/12/13</sub>
+  <b>主仓库 GitHub</b> · <a href="https://github.com/neurotracee/screen-ledger">neurotracee/screen-ledger</a> <sub>创建于 2026/12/13（北京时间 21:09）</sub><br>
+  <b>国内镜像 Gitee</b> · <a href="https://gitee.com/bio234/screen-ledger">bio234/screen-ledger</a> <sub>创建于 2026/12/14（北京时间 15:26）</sub><br>
+  <sub>两个仓库同一份代码、同一版本号、同步发布。在 GitHub 看这一页的，下载慢就走 <a href="https://gitee.com/bio234/screen-ledger">Gitee 镜像</a>；在 Gitee 看这一页的，历代版本与完整 Release 记录在 <a href="https://github.com/neurotracee/screen-ledger/releases">GitHub Releases</a>。</sub>
 </p>
 
 <p align="center">
@@ -368,6 +370,12 @@ GNU General Public License for more details.
 # Screen Ledger
 
 **English** | [中文](#top-zh)
+
+<p align="center">
+  <b>Primary repo (GitHub)</b> · <a href="https://github.com/neurotracee/screen-ledger">neurotracee/screen-ledger</a> <sub>created 2026/12/13 (21:09 UTC+8)</sub><br>
+  <b>China mirror (Gitee)</b> · <a href="https://gitee.com/bio234/screen-ledger">bio234/screen-ledger</a> <sub>created 2026/12/14 (15:26 UTC+8)</sub><br>
+  <sub>Both remotes hold the same code, the same version number, released together. Reading this on GitHub and downloads are slow? Use the <a href="https://gitee.com/bio234/screen-ledger">Gitee mirror</a>. Reading this on Gitee and want the full history? Every past build lives in <a href="https://github.com/neurotracee/screen-ledger/releases">GitHub Releases</a>.</sub>
+</p>
 
 <p align="center">
   <img src="docs/img/hero-en.png" width="100%" alt="Screen Ledger hero: English headline, the English UI inside a window shell, small print note bottom-left">
