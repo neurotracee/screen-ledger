@@ -625,7 +625,7 @@ function startSidecar() {
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: SHOT_MODE ? 1400 : 1180,
-    height: SHOT_MODE ? 1180 : 820,
+    height: SHOT_MODE ? 1400 : 820,
     minWidth: 900,
     minHeight: 640,
     show: false,
@@ -637,6 +637,8 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  // 截图时屏幕高度有限，缩一点让一整页进得来（只影响截图模式，正常窗口不动）
+  if (SHOT_MODE) mainWindow.webContents.setZoomFactor(0.9);
   mainWindow.once('ready-to-show', () => {
     if (!LAUNCH_HIDDEN && !SHOT_MODE) mainWindow.show();
   });
@@ -1122,6 +1124,7 @@ app.whenReady().then(() => {
           await new Promise((r) => setTimeout(r, 2500));
         }
         if (process.argv.includes('--shot-update')) {
+          mainWindow.showInactive(); // 隐藏窗口时遮罩不进合成帧，截图前先显示
           const demo = {
             ok: true,
             current: APP_VERSION,

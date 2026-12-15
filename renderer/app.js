@@ -164,38 +164,39 @@ function applyStatic() {
 
 /* ---------------- 今天 ---------------- */
 
+// 主数字排版：数字大、单位小，中文写成「9 小时 12 分」，英文写成「9h 12m」
+function heroTime(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  const totalMin = Math.round(sec / 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h === 0) return `<b>${m}</b><i>${t('hero.min')}</i>`;
+  return `<b>${h}</b><i>${t('hero.h')}</i>${m ? `<b>${pad(m)}</b><i>${t('hero.m')}</i>` : ''}`;
+}
+
+function factRow(label, value, cls = '') {
+  return `<div class="fact"><span>${label}</span><b class="${cls}">${value}</b></div>`;
+}
+
 function renderDay(data) {
   state.day = data;
   const isToday = data.isToday;
   $('#pageTitle').textContent = isToday ? t('day.today') : dateLabel(data.date);
-  $('#pageSub').textContent = isToday
-    ? t('day.subNow', { date: dateLabel(data.date) })
-    : t('day.subPast', { date: dateLabel(data.date) });
+  $('#pageSub').textContent = isToday ? dateLabel(data.date) : t('day.past');
 
   const activeShare = data.fg ? (data.act / data.fg) * 100 : 0;
   const cmp = compareLabel(data.compare);
-  $('#kpis').innerHTML = `
-    <div class="kpi accent">
-      <div class="label">${t('kpi.fg')}</div>
-      <div class="value">${fmt(data.fg)}</div>
-      <div class="delta">${cmp} ${deltaNode(data.deltaFgPct)}</div>
-    </div>
-    <div class="kpi">
-      <div class="label">${t('kpi.act')}</div>
-      <div class="value">${fmt(data.act)}</div>
-      <div class="delta">${cmp} ${deltaNode(data.deltaActPct)}</div>
-    </div>
-    <div class="kpi">
-      <div class="label">${t('kpi.share')}</div>
-      <div class="value">${activeShare.toFixed(0)}<small>%</small></div>
-      <div class="delta flat">${t('kpi.shareHint')}</div>
-    </div>
-    <div class="kpi">
-      <div class="label">${t('kpi.uptime')}</div>
-      <div class="value">${fmt(data.uptime)}</div>
-      <div class="delta flat">${t('kpi.uptimeHint')}</div>
-    </div>`;
+  const big = state.metric === 'fg' ? data.fg : data.act;
 
+  $('#heroNum').innerHTML = heroTime(big);
+  $('#heroFacts').innerHTML = [
+    factRow(t(state.metric === 'fg' ? 'kpi.act' : 'kpi.fg'), fmt(state.metric === 'fg' ? data.act : data.fg), 'strong'),
+    factRow(cmp, deltaNode(state.metric === 'fg' ? data.deltaFgPct : data.deltaActPct)),
+    factRow(t('kpi.share'), `${activeShare.toFixed(0)}%`),
+    factRow(t('kpi.uptime'), fmt(data.uptime)),
+  ].join('');
+
+  $('#legend').hidden = false;
   $('#chartTitle').textContent = t('chart.hours');
   const maxFg = Math.max(1800, ...data.hours.map((h) => h.fg));
   const hasData = data.hours.some((h) => h.fg > 0);
@@ -204,9 +205,9 @@ function renderDay(data) {
   $('#chart').innerHTML = hasData
     ? data.hours
         .map((h) => {
-          const outer = h.fg ? Math.max(2, (h.fg / maxFg) * 100) : 0;
-          const inner = h.fg ? Math.max(2, (h.act / h.fg) * outer) : 0;
-          const label = h.h % 3 === 0 ? `${h.h}:00` : '';
+          const outer = h.fg ? Math.max(1.5, (h.fg / maxFg) * 100) : 0;
+          const inner = h.fg ? Math.max(1.5, (h.act / h.fg) * outer) : 0;
+          const label = h.h % 3 === 0 ? `${h.h}` : '';
           return `<div class="bar-wrap" title="${t('tt.bar', { h: h.h, fg: fmt(h.fg), act: fmt(h.act) })}">
         <div class="bar" style="height:${outer}%"><div class="inner" style="height:${outer ? (inner / outer) * 100 : 0}%"></div></div>
         <span>${label}</span>
@@ -216,6 +217,8 @@ function renderDay(data) {
     : `<div class="empty" style="width:100%;align-self:center">${t('chart.hoursEmpty')}</div>`;
 
   renderApps(data.apps, cmp);
+  $('#chartNote').hidden = true;
+  setAppsBlock(true);
   renderRecent();
 }
 
@@ -225,39 +228,31 @@ function renderWeek(data) {
   state.week = data;
   const label = data.isCurrent ? t('week.thisTitle') : `${md(data.from)} — ${md(data.to)}`;
   $('#pageTitle').textContent = label;
-  $('#pageSub').textContent = `${data.from} → ${data.to} · ${t(data.isCurrent ? 'week.this' : 'week.past')}`;
+  $('#pageSub').textContent = `${md(data.from)} — ${md(data.to)}`;
 
   const days = data.days.length ? data.days : [];
   const avg = days.length ? data.fg / days.length : 0;
   const maxDay = Math.max(1, ...days.map((d) => d.fg));
+  const big = state.metric === 'fg' ? data.fg : data.act;
 
-  $('#kpis').innerHTML = `
-    <div class="kpi accent">
-      <div class="label">${t('kpi.weekFg')}</div>
-      <div class="value">${fmt(data.fg)}</div>
-      <div class="delta">${compareLabel(data.compare)} ${deltaNode(data.deltaFgPct)}</div>
-    </div>
-    <div class="kpi">
-      <div class="label">${t('kpi.weekAct')}</div>
-      <div class="value">${fmt(data.act)}</div>
-      <div class="delta">${compareLabel(data.compare)} ${deltaNode(data.deltaActPct)}</div>
-    </div>
-    <div class="kpi">
-      <div class="label">${t('kpi.dayAvg')}</div>
-      <div class="value">${fmt(avg)}</div>
-      <div class="delta flat">${t('kpi.dayAvgHint', { n: days.length })}</div>
-    </div>
-    <div class="kpi">
-      <div class="label">${t('kpi.vsPrevWeek')}</div>
-      <div class="value">${data.deltaFgPct === null ? t('trend.none') : `${data.deltaFgPct >= 0 ? '+' : ''}${data.deltaFgPct.toFixed(1)}<small>%</small>`}</div>
-      <div class="delta ${data.deltaFgPct >= 0 ? 'up' : 'down'}">${data.deltaFgSec === null ? t('kpi.noPrev') : `${t(data.deltaFgSec >= 0 ? 'kpi.changeMore' : 'kpi.changeLess')} ${fmt(Math.abs(data.deltaFgSec))}`}</div>
-    </div>`;
+  $('#heroNum').innerHTML = heroTime(big);
+  $('#heroFacts').innerHTML = [
+    factRow(t('kpi.dayAvg'), fmt(avg), 'strong'),
+    factRow(compareLabel(data.compare), deltaNode(state.metric === 'fg' ? data.deltaFgPct : data.deltaActPct)),
+    factRow(t(state.metric === 'fg' ? 'kpi.weekAct' : 'kpi.weekFg'), fmt(state.metric === 'fg' ? data.act : data.fg)),
+    factRow(t('kpi.dayAvgHint', { n: days.length }), ''),
+  ]
+    .filter((x) => !x.includes('<b class=""></b>'))
+    .join('');
 
+  $('#legend').hidden = false;
   $('#chartTitle').textContent = t('chart.perDay');
   $('#chart').style.display = 'block';
   $('#chart').className = 'chart-block';
   $('#chart').innerHTML =
-    `<div style="display:flex;flex-direction:column;gap:10px">` +
+    `<div class="wbar-head"><div class="day"></div><div></div>
+       <div class="num">${t('chart.fg')}</div><div class="delta">${t('chart.act')}</div></div>` +
+    `<div style="display:flex;flex-direction:column">` +
     days
       .map((d) => {
         const w = (d.fg / maxDay) * 100;
@@ -276,6 +271,8 @@ function renderWeek(data) {
     `</div>`;
 
   renderApps(data.apps, compareLabel({ kind: 'lastWeek' }));
+  $('#chartNote').hidden = true;
+  setAppsBlock(true);
 }
 
 /* ---------------- 整体历史 ---------------- */
@@ -284,21 +281,39 @@ async function renderHistory() {
   const weeks = (await window.api.history(10)).filter((w) => w.fg > 0);
   $('#pageTitle').textContent = t('hist.title');
   $('#pageSub').textContent = t('hist.sub');
-  $('#kpis').innerHTML = '';
 
   const max = Math.max(1, ...weeks.map((w) => w.fg));
+  const avg = weeks.length ? weeks.reduce((s, w) => s + w.fg, 0) / weeks.length : 0;
+  const peak = weeks.reduce((a, w) => (w.fg > (a ? a.fg : 0) ? w : a), null);
+
+  $('#heroNum').innerHTML = heroTime(avg);
+  $('#heroFacts').innerHTML = [
+    factRow(t('hist.weeks'), String(weeks.length), 'strong'),
+    factRow(t('hist.peak'), peak ? fmtShort(peak.fg) : '—'),
+    factRow(t('hist.latest'), weeks.length ? fmtShort(weeks[0].fg) : '—'),
+  ].join('');
+
+  $('#legend').hidden = true;
   $('#chartTitle').textContent = t('chart.weekly');
   $('#chart').style.display = 'block';
   $('#chart').className = 'chart-block';
   $('#chart').innerHTML =
-    `<div style="display:flex;flex-direction:column;gap:10px">` +
+    `<div class="wbar-head hist"><div class="day"></div><div></div>
+       <div class="num">${t('chart.fg')}</div><div class="delta">${t('chart.act')}</div>
+       <div class="delta">${t('hist.delta')}</div></div>` +
+    `<div style="display:flex;flex-direction:column">` +
     weeks
       .map((w) => {
         const width = (w.fg / max) * 100;
-        return `<div class="wbar-row" data-from="${w.from}" style="cursor:pointer">
-          <div class="day" style="width:132px">${mdShort(w.from)} — ${mdShort(w.to)}</div>
-          <div class="wbar-track"><div class="wbar-fill" style="width:${width}%"></div></div>
+        const act = w.fg ? (w.act / w.fg) * width : 0;
+        return `<div class="wbar-row link hist" data-from="${w.from}">
+          <div class="day">${mdShort(w.from)} — ${mdShort(w.to)}</div>
+          <div class="wbar-track">
+            <div class="wbar-fill" style="width:${width}%"></div>
+            <div class="wbar-act" style="width:${act}%"></div>
+          </div>
           <div class="num">${fmtShort(w.fg)}</div>
+          <div class="delta">${w.act ? fmtShort(w.act) : '—'}</div>
           <div class="delta">${deltaNode(w.deltaFgPct)}</div>
         </div>`;
       })
@@ -319,80 +334,45 @@ async function renderHistory() {
     });
   });
 
-  $('#apps').innerHTML = weeks.length
-    ? `<div class="empty">${t('hist.hint')}</div>`
-    : `<div class="empty">${t('hist.empty')}</div>`;
-  $('#appsHint').textContent = '';
+  $('#chartNote').hidden = false;
+  $('#chartNote').textContent = t('hist.hint');
+  setAppsBlock(false);
+}
+
+/* 历史页没有「某一周的应用榜」，整块收起来，别留一个空标题 */
+function setAppsBlock(visible) {
+  for (const id of ['appsTitle', 'appsHint', 'apps']) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !visible;
+  }
 }
 
 /* ---------------- 应用列表 ---------------- */
 
-const PALETTE = ['#6c5ce7', '#4f8dff', '#22b8a6', '#f5a623', '#ef5b7f', '#8b5cf6'];
-let iconMap = {};
-
-async function loadIcons(rows) {
-  try {
-    // 带上采集流水里的 exe 路径，主进程直接拿它解图标，不用满系统反查
-    iconMap =
-      (await window.api.appIcons(rows.slice(0, 12).map((r) => ({ p: r.p, exe: r.exe || null }))) ||
-        {});
-  } catch {
-    iconMap = {};
-  }
-}
-
-// 拿不到图标时才用的首字母兜底：按名字散列出一个柔和底色，一眼能区分不同应用
+// 图标还没取到时的占位：取名字首字，用进程名散列出色相，避免一排灰块
 function letterAvatar(name) {
-  let h = 0;
-  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) % 360;
-  const txt = pretty(name).slice(0, 1).toUpperCase();
-  return `<span class="letter" style="--h:${h}">${txt}</span>`;
-}
-
-function renderDonut(rows, key) {
-  const el = $('#donut');
-  const total = rows.reduce((s, r) => s + (key === 'fg' ? r.fg : r.act), 0);
-  if (!total) {
-    el.innerHTML = '';
-    return;
-  }
-  const top = rows.slice(0, 5);
-  const segs = top.map((r, i) => ({
-    label: pretty(r.p),
-    v: key === 'fg' ? r.fg : r.act,
-    c: PALETTE[i % PALETTE.length],
-  }));
-  const rest = total - segs.reduce((s, x) => s + x.v, 0);
-  if (rest > 1) segs.push({ label: t('apps.other'), v: rest, c: '#c9cede' });
-
-  const R = 54;
-  const C = 2 * Math.PI * R;
-  let off = 0;
-  const arcs = segs
-    .map((s) => {
-      const len = (s.v / total) * C;
-      const arc = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${s.c}" stroke-width="17"
-        stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"
-        transform="rotate(-90 70 70)"></circle>`;
-      off += len;
-      return arc;
-    })
-    .join('');
-
-  el.innerHTML = `
-    <svg viewBox="0 0 140 140" width="158" height="158" class="donut">
-      ${arcs}
-      <text x="70" y="66" text-anchor="middle" class="dn-v">${fmtShort(total)}</text>
-      <text x="70" y="84" text-anchor="middle" class="dn-l">${t(key === 'fg' ? 'donut.fg' : 'donut.act')}</text>
-    </svg>
-    <div class="dlegend">
-      ${segs
-        .map((s) => `<span><i style="background:${s.c}"></i>${s.label}<b>${((s.v / total) * 100).toFixed(0)}%</b></span>`)
-        .join('')}
-    </div>`;
+  const pool = Array.from(String(name || '?'));
+  let hash = 0;
+  for (const ch of pool) hash = (hash * 31 + ch.codePointAt(0)) % 360;
+  const letter = (pool[0] || '?').toUpperCase();
+  return `<span class="letter" style="--h:${hash}">${letter}</span>`;
 }
 
 let appsSeq = 0;
+
+// 图标按进程名缓存；取不到就一直是首字占位，不影响排行与数字
+const iconMap = Object.create(null);
+
+async function loadIcons(rows) {
+  const need = rows.filter((r) => !iconMap[r.p]).map((r) => ({ p: r.p, exe: r.exe || null }));
+  if (!need.length || !window.api.appIcons) return;
+  try {
+    const got = (await window.api.appIcons(need)) || {};
+    Object.assign(iconMap, got);
+  } catch (_) {
+    /* 取图标失败不该挡住榜单 */
+  }
+}
 
 async function renderApps(rows, compare = '') {
   const seq = ++appsSeq; // 图标是异步取的，慢一步的旧渲染不许覆盖新数据
@@ -400,42 +380,43 @@ async function renderApps(rows, compare = '') {
   const total = rows.reduce((s, r) => s + (key === 'fg' ? r.fg : r.act), 0) || 1;
   if (!rows.length) {
     $('#apps').innerHTML = `<div class="empty">${t('apps.empty')}</div>`;
-    $('#donut').innerHTML = '';
     return;
   }
-  await loadIcons(rows);
-  if (seq !== appsSeq) return;
 
+  // 先按首字母头像把整张榜画出来，图标到货再替换——避免等 IPC 时列表一片空白
   $('#apps').innerHTML = rows
     .map((r, i) => {
       const value = key === 'fg' ? r.fg : r.act;
       const share = (value / total) * 100;
       const delta = key === 'fg' ? r.deltaPct : r.actDeltaPct;
-      const icon = iconMap[r.p];
-      const avatar = icon
-        ? `<img class="ico" src="${icon}" alt="" draggable="false">`
-        : letterAvatar(r.p);
-      const color = PALETTE[i % PALETTE.length];
       return `<div class="app-row" data-proc="${r.p}"
           title="${t('tt.app', { name: pretty(r.p), fg: fmt(r.fg), act: fmt(r.act), share: share.toFixed(1) })}">
-        <div class="avatar">${avatar}</div>
+        <div class="app-rank">${i + 1}</div>
+        <div class="avatar">${letterAvatar(r.p)}</div>
         <div class="app-name">${pretty(r.p)}</div>
-        <div class="track"><i style="width:${share.toFixed(1)}%;background:${color}"></i></div>
+        <div class="track"><i style="width:${share.toFixed(1)}%"></i></div>
         <div class="time">${fmt(value)}</div>
-        <div class="share">${share.toFixed(1)}%</div>
+        <div class="share">${share.toFixed(0)}%</div>
         <div class="delta-cell">${deltaNode(delta)}</div>
       </div>`;
     })
     .join('');
 
-  renderDonut(rows, key);
-
   $('#apps').querySelectorAll('.app-row').forEach((row) => {
     row.addEventListener('click', () => openDrawer(row.dataset.proc));
   });
-  $('#appsHint').textContent = compare
-    ? t('apps.hintWith', { compare })
-    : t('apps.hint');
+  $('#appsHint').textContent = compare ? t('apps.hintWith', { compare }) : t('apps.hint');
+
+  await loadIcons(rows);
+  if (seq !== appsSeq) return;
+  $('#apps')
+    .querySelectorAll('.app-row')
+    .forEach((row) => {
+      const icon = iconMap[row.dataset.proc];
+      if (!icon) return;
+      const box = row.querySelector('.avatar');
+      if (box) box.innerHTML = `<img class="ico" src="${icon}" alt="" draggable="false">`;
+    });
 }
 
 /* ---------------- 最近 7 天 ---------------- */
@@ -787,7 +768,7 @@ function switchView(view, offset = 0) {
   state.weekOffset = offset;
   const recentCard = document.querySelector('#recentCard');
   if (recentCard) recentCard.classList.toggle('hidden', view !== 'day');
-  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   document.querySelectorAll('#metricSeg button').forEach((b) => b.classList.toggle('active', b.dataset.metric === state.metric));
 }
 
@@ -803,7 +784,7 @@ async function refresh() {
   }
 }
 
-document.querySelectorAll('.nav-item').forEach((btn) => {
+document.querySelectorAll('.tab').forEach((btn) => {
   btn.addEventListener('click', async () => {
     switchView(btn.dataset.view, 0);
     await refresh();
@@ -814,8 +795,9 @@ document.querySelectorAll('#metricSeg button').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.metric = btn.dataset.metric;
     document.querySelectorAll('#metricSeg button').forEach((b) => b.classList.toggle('active', b === btn));
-    if (state.day && state.view === 'day') renderApps(state.day.apps, compareLabel(state.day.compare));
-    if (state.week && state.view === 'week') renderApps(state.week.apps, t('cmp.lastWeek'));
+    // 大数字与整页都跟着口径走，不只是排行榜
+    if (state.view === 'day' && state.day) renderDay(state.day);
+    else if (state.view === 'week' && state.week) renderWeek(state.week);
   });
 });
 

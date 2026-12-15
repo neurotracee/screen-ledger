@@ -39,9 +39,9 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 
 默认离线。只有「检查更新」会联网读一次 GitHub 的公开版本号，不需要账号，也不上传数据。记录保存在本机的 JSON 文件里，删掉数据目录即清零。
 
-界面提供完整的中英两套文案，侧栏或托盘可随时切换，日期与时长写法随之调整，默认跟随系统语言。
+界面提供完整的中英两套文案，顶栏齿轮里的「界面语言」或托盘菜单都能随时切换，日期与时长写法随之调整，默认跟随系统语言。
 
-应用榜显示系统识别的真实图标。长期驻留的系统壳程序与 Windows 内置应用默认不计入统计，可在侧栏「统计设置」中调整，单个应用也能单独排除；原始采样照旧保留，开关恢复后统计随之回来。
+应用榜显示系统识别的真实图标。长期驻留的系统壳程序与 Windows 内置应用默认不计入统计，可在设置里的「统计范围」调整，单个应用也能单独排除；原始采样照旧保留，开关恢复后统计随之回来。
 
 每周一自动生成上周（周一至周日）报告，分「活跃输入」与「前台（含挂机）」两行，各自给出与上周相比的百分比变化。点通知或横幅可回到对应视图，并下钻到单个应用近两周的曲线。
 
@@ -52,38 +52,38 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 截图取自程序真实渲染，屏幕里的像素没有改动。图中数据为演示用的合成样本（12 天），不是作者的真实使用记录。
 
 <br>
-<h3 align="center">今天：两套 KPI，一张 24 小时图</h3>
-<p align="center">外圈是前台时长、内圈是活跃输入；右上角一键切换口径，应用榜立刻按新口径重算占比与涨跌。</p>
+<h3 align="center">今天：一个大数字，一张 24 小时图</h3>
+<p align="center">大数字就是当前口径的总时长，右边四行小字补上另一套口径、跟前一天的涨跌、活跃占比、电脑醒着多久。浅灰是前台，橙色是活跃输入；右上角换口径，整页重算。</p>
 <p align="center">
-  <img src="docs/screenshot-day.png" width="100%" alt="今天视图：前台/活跃双 KPI、24 小时嵌套柱状图、应用占用榜">
+  <img src="docs/screenshot-day.png" width="100%" alt="今天视图：顶部一个大数字显示前台时长，右侧四行小字给出活跃输入、较昨日涨跌、活跃占比与电脑醒着时长；下面依次是 24 小时分布柱状图、应用占用排行、最近 7 天细柱">
 </p>
 <br>
 
 <h3 align="center">统计范围：哪些进程算进账，自己决定</h3>
-<p align="center">应用榜上每行左边是软件自己的图标（按 exe 从系统里取，缓存在本地）；侧栏「统计设置」里能一键排除系统组件和 Windows 自带应用，也能在应用抽屉里对单个软件点「不统计这个应用」。原始流水一条不删，关掉开关数据原样回来。</p>
+<p align="center">应用榜上每行左边是软件自己的图标（按 exe 从系统里取，缓存在本地）；设置里的「统计范围」能一键排除系统组件和 Windows 自带应用，也能在应用抽屉里对单个软件点「不统计这个应用」。原始流水一条不删，关掉开关数据原样回来。</p>
 <p align="center">
-  <img src="docs/screenshot-settings.png" width="100%" alt="统计设置弹窗：排除系统组件、排除 Windows 自带应用、手动排除名单">
+  <img src="docs/screenshot-settings.png" width="100%" alt="设置弹窗：界面语言与数据目录、更新检查方式与更新源、统计范围（排除系统组件、排除 Windows 自带应用、手动排除名单），底部是仓库与 Star 入口">
 </p>
 <br>
 
 <h3 align="center">本周：每天一条，涨跌写在脸上</h3>
 <p align="center">周一至周日逐天对比，右侧两列是当天的小时数；顶部是本周总量与「较上周同期」的变化。</p>
 <p align="center">
-  <img src="docs/screenshot-week.png" width="100%" alt="本周视图：七天横条对比、本周总时长与较上周变化">
+  <img src="docs/screenshot-week.png" width="100%" alt="本周视图：七天横向条对比、前台与活跃输入两列数值、本周总时长与较上周变化">
 </p>
 <br>
 
 <h3 align="center">English：同一套面板，切一下就是英文</h3>
-<p align="center">文案、日期、星期、时长写法（小时/分 ↔ h/m）、对比标签全都跟着换；数字口径和图表一个像素都不变。侧栏左下角就是语言切换。</p>
+<p align="center">文案、日期、星期、时长写法（小时/分 ↔ h/m）、对比标签全都跟着换；数字口径和图表一个像素都不变。切换入口是顶栏齿轮里的「界面语言」。</p>
 <p align="center">
-  <img src="docs/screenshot-week-en.png" width="100%" alt="英文界面：本周视图，左侧语言切换选中 English">
+  <img src="docs/screenshot-week-en.png" width="100%" alt="英文界面：本周视图，顶栏语言与界面文案全部为英文">
 </p>
 <br>
 
 <h3 align="center">历史：一周一行，点开就钻进去</h3>
 <p align="center">按周汇总最近 8 周，带环比百分比；点任意一行跳到那一周的应用排行。</p>
 <p align="center">
-  <img src="docs/screenshot-history.png" width="100%" alt="历史视图：按周汇总的列表与环比百分比">
+  <img src="docs/screenshot-history.png" width="100%" alt="历史视图：平均每周一个大数字，下面按周列出前台、活跃输入与较上周涨跌">
 </p>
 <br>
 
@@ -238,14 +238,14 @@ https://github.com/neurotracee/screen-ledger
 ## 双语界面
 
 - **两套完整文案，不是机翻占位**：简体中文 / English 各一份，界面里没有「只翻译了一半」的地方。
-- **切换入口**：侧栏左下角的 `中文 | English`；或托盘右键 →「界面语言」→ 跟随系统 / 简体中文 / English。
+- **切换入口**：顶栏右侧齿轮 →「设置」→「界面语言」；或托盘右键 →「界面语言」→ 跟随系统 / 简体中文 / English。
 - **默认跟随系统**：`config.json` 的 `lang` 存 `auto`（跟随系统）/ `zh` / `en`，看不懂系统语言时按中文处理。
 - **跟着换的不只是按钮**：日期（`12月13日 周日` ↔ `Sun, Dec 13`）、时长（`5 小时 53 分` ↔ `5 h 53 m`）、对比标签（`较昨日同期` ↔ `vs same time yesterday`）、应用名（微信 ↔ WeChat）、托盘菜单、系统通知、周报横幅，全都换。
 - **英文术语首次出现给中文释义**：这是同一位作者的写作习惯，文档里也一样。
 
 ## 检查更新（唯一会联网的地方）
 
-入口在侧栏左下角「检查更新」，托盘菜单里也有一项。判定逻辑照搬同作者的 [PDF 隐私打码工具](https://github.com/neurotracee/pdf-privacy-masker) 的 `pdfmask_update.py`，换成 Node / Electron 实现，约定一条没少：
+入口在设置里的「更新」一组，托盘菜单里也有一项。判定逻辑照搬同作者的 [PDF 隐私打码工具](https://github.com/neurotracee/pdf-privacy-masker) 的 `pdfmask_update.py`，换成 Node / Electron 实现，约定一条没少：
 
 - **只读公开版本号**：`api.github.com/repos/neurotracee/screen-ledger/releases`，不登录、不带 token、不上传任何本地内容。
 - **版本号四段比较**：`0.1.0` 自动补成 `0.1.0.0`，历史的三段写法照样能比。
@@ -392,7 +392,7 @@ Only the window actually in front is counted — minimized, tray-only or covered
 
 Offline by default. Only the update check reads GitHub's public version numbers, once; no account, no upload. Records are plain JSON on this machine — delete the data folder and they are gone.
 
-Both interfaces are fully translated. Switch from the sidebar or the tray menu; dates and duration wording follow. Defaults to the system language.
+Both interfaces are fully translated. Switch from Settings → Interface language or the tray menu; dates and duration wording follow. Defaults to the system language.
 
 The ranking shows the icons Windows itself reports. Shell processes that stay in front and Windows built-in apps are left out of the totals by default; change that in Tracking scope, or exclude a single app. Raw samples are kept, so the numbers come back when the switches do.
 
@@ -404,24 +404,24 @@ Real renders taken from the running app; the data shown is a synthetic 12-day de
 
 <h3 align="center">Today: two metrics, one 24-hour chart</h3>
 <p align="center">
-  <img src="docs/screenshot-day-en.png" width="100%" alt="Today view: foreground and active-input KPIs, 24-hour nested bars, app ranking">
+  <img src="docs/screenshot-day-en.png" width="100%" alt="Today view: one large foreground figure with four small facts beside it (active input, change vs yesterday, active share, computer awake), then 24-hour bars, app ranking and the last 7 days">
 </p>
 
 <h3 align="center">Tracking scope: you pick what gets booked</h3>
-<p align="center">Every row starts with the app's own icon, resolved from the executable and cached locally. The sidebar dialog excludes system components and Windows built-in apps in one click, and any app can be excluded from its drawer.</p>
+<p align="center">Every row starts with the app's own icon, resolved from the executable and cached locally. The tracking-scope settings exclude system components and Windows built-in apps in one click, and any app can be excluded from its drawer.</p>
 <p align="center">
-  <img src="docs/screenshot-settings-en.png" width="100%" alt="Tracking scope dialog: system components, Windows built-in apps, manual exclusions">
+  <img src="docs/screenshot-settings-en.png" width="100%" alt="Settings dialog: language and data folder, update check mode and source, tracking scope (system components, Windows built-in apps, manual exclusions), repository and star links at the bottom">
 </p>
 
 <h3 align="center">This week: one bar per day, change written on it</h3>
 <p align="center">Wording, dates, weekday names and duration formats switch together with the language; the numbers and the charts do not change.</p>
 <p align="center">
-  <img src="docs/screenshot-week-en.png" width="100%" alt="This week view, English UI: seven daily bars, weekly total and change vs last week">
+  <img src="docs/screenshot-week-en.png" width="100%" alt="This week view, English UI: seven daily bars with foreground and active-input columns, weekly total and change vs last week">
 </p>
 
 <h3 align="center">History: one row per week, drill into any of them</h3>
 <p align="center">
-  <img src="docs/screenshot-history-en.png" width="100%" alt="History view: weekly rows with week-over-week percentages">
+  <img src="docs/screenshot-history-en.png" width="100%" alt="History view: average per week as one large figure, then weekly rows with foreground, active input and change vs the week before">
 </p>
 
 <h3 align="center">Weekly report: it shows up on Monday</h3>
@@ -438,13 +438,13 @@ Real renders taken from the running app; the data shown is a synthetic 12-day de
 
 ## Bilingual interface
 
-Chinese and English each have a full string table — no half-translated corners. Switch from the `中文 | English` control in the sidebar, or tray menu → Language → Follow system / 简体中文 / English. The choice is stored as `lang` in `config.json` (`auto` / `zh` / `en`), and `auto` falls back to Chinese when the system language cannot be read.
+Chinese and English each have a full string table — no half-translated corners. Switch from Settings → Interface language (the gear in the top bar), or tray menu → Language → Follow system / 简体中文 / English. The choice is stored as `lang` in `config.json` (`auto` / `zh` / `en`), and `auto` falls back to Chinese when the system language cannot be read.
 
 What changes with the language: dates (`12月13日 周日` ↔ `Sun, Dec 13`), durations (`5 小时 53 分` ↔ `5 h 53 m`), comparison labels (`较昨日同期` ↔ `vs same time yesterday`), app names (微信 ↔ WeChat), the tray menu, system notifications and the weekly banner.
 
 ## Update check (the only network access)
 
-Available from the sidebar button and the tray menu. The logic is ported from the same author's [PDF Privacy Masker](https://github.com/neurotracee/pdf-privacy-masker) (`pdfmask_update.py`), rewritten for Node/Electron:
+Available from Settings → Updates and the tray menu. The logic is ported from the same author's [PDF Privacy Masker](https://github.com/neurotracee/pdf-privacy-masker) (`pdfmask_update.py`), rewritten for Node/Electron:
 
 - Reads public release metadata only (`api.github.com/repos/neurotracee/screen-ledger/releases`); no login, no token, nothing local is uploaded.
 - Compares four-segment versions (`0.1.0` becomes `0.1.0.0`), so older three-segment tags still compare correctly.

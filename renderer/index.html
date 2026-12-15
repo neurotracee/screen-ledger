@@ -7,98 +7,84 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <aside class="side">
+    <header class="top">
       <div class="brand">
         <img class="logo" src="../assets/icon.png" alt="" aria-hidden="true" />
+        <span class="brand-name" data-i18n="app.name">屏幕时间账本</span>
+      </div>
 
-        <div class="brand-text">
-          <div class="brand-name" data-i18n="app.name">屏幕时间账本</div>
-          <div class="brand-sub" data-i18n="app.tagline">只记账，不上云</div>
+      <nav class="tabs">
+        <button class="tab active" data-view="day" data-i18n="nav.today">今天</button>
+        <button class="tab" data-view="week" data-i18n="nav.week">本周</button>
+        <button class="tab" data-view="history" data-i18n="nav.history">历史</button>
+      </nav>
+
+      <div class="top-actions">
+        <div class="seg" id="metricSeg">
+          <button class="active" data-metric="fg" data-i18n="metric.fg">前台口径</button>
+          <button data-metric="act" data-i18n="metric.act">活跃输入</button>
         </div>
-        <button id="openSettings" class="gear" aria-label="设置" title="设置">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3.1" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        <button id="refresh" class="icon-btn" data-i18n-title="action.refresh" title="刷新">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 5v6h-6" />
+          </svg>
+        </button>
+        <button id="openSettings" class="icon-btn" title="设置" aria-label="设置">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 3.5v2M12 18.5v2M4.9 7.5l1.7 1M17.4 15.5l1.7 1M4.9 16.5l1.7-1M17.4 8.5l1.7-1" />
           </svg>
         </button>
       </div>
-
-      <nav class="nav">
-        <button class="nav-item active" data-view="day">
-          <span data-i18n="nav.today">今天</span><em data-i18n="nav.todaySub">24 小时</em>
-        </button>
-        <button class="nav-item" data-view="week">
-          <span data-i18n="nav.week">本周</span><em data-i18n="nav.weekSub">周一至今</em>
-        </button>
-        <button class="nav-item" data-view="history">
-          <span data-i18n="nav.history">历史</span><em data-i18n="nav.historySub">每周对比</em>
-        </button>
-      </nav>
-
-      <div class="side-foot">
-        <p class="hint">
-          <span data-i18n="side.hint1">每 5 秒记录一次前台窗口</span><br />
-          <span data-i18n="side.hint2">空闲超过 15 秒不计入「活跃」</span>
-        </p>
-        <div class="upd-line">
-          <span class="ver" id="verText">v0.1.0</span>
-        </div>
-        <button id="openRepo" class="repo-link" data-i18n="side.repo">开源仓库 · GPL-3.0</button>
-        <p class="hint tiny">
-          <span data-i18n="side.credit1">指导作者：项目创作时为初中生</span><br />
-          <span data-i18n="side.credit2">豆包工作任务 × DeepSeek-V4.1-Flash</span>
-        </p>
-      </div>
-    </aside>
+    </header>
 
     <main class="main">
-      <header class="topbar">
-        <div>
-          <h1 id="pageTitle">今天</h1>
-          <p id="pageSub" class="sub">—</p>
-        </div>
-        <div class="top-actions">
-          <div class="seg" id="metricSeg">
-            <button class="active" data-metric="fg" data-i18n="metric.fg">前台口径</button>
-            <button data-metric="act" data-i18n="metric.act">活跃输入</button>
-          </div>
-          <button id="refresh" class="ghost" data-i18n="action.refresh">刷新</button>
-        </div>
-      </header>
-
       <div id="banner" class="banner hidden"></div>
 
-      <section class="kpis" id="kpis"></section>
+      <section class="hero">
+        <div class="hero-head">
+          <h1 id="pageTitle">今天</h1>
+          <span id="pageSub" class="hero-sub">—</span>
+        </div>
+        <div class="hero-body">
+          <div class="hero-num" id="heroNum">—</div>
+          <div class="hero-facts" id="heroFacts"></div>
+        </div>
+      </section>
 
-      <section class="card chart-card">
-        <div class="card-head">
+      <section class="block">
+        <div class="block-head">
           <h2 id="chartTitle">24 小时分布</h2>
-          <div class="legend">
-            <span><i class="dot fg"></i><span data-i18n="legend.fg">前台</span></span>
-            <span><i class="dot act"></i><span data-i18n="legend.act">活跃输入</span></span>
+          <div class="legend" id="legend">
+            <span><i class="key fg"></i><span data-i18n="legend.fg">前台</span></span>
+            <span><i class="key act"></i><span data-i18n="legend.act">活跃输入</span></span>
           </div>
         </div>
         <div id="chart" class="chart"></div>
+        <p class="note" id="chartNote" hidden></p>
       </section>
 
-      <section class="card" id="recentCard">
-        <div class="card-head">
-          <h2 data-i18n="recent.title">最近 7 天</h2>
-          <span class="muted" data-i18n="recent.sub">外圈前台 · 内圈活跃，点一天看当天详情</span>
-        </div>
-        <div id="recent" class="weekstrip"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
+      <section class="block">
+        <div class="block-head">
           <h2 id="appsTitle" data-i18n="apps.title">应用占用</h2>
-          <span class="muted" id="appsHint" data-i18n="apps.hint">点一行看历史</span>
+          <span class="hint" id="appsHint" data-i18n="apps.hint">点一行看历史</span>
         </div>
-        <div class="apps-split">
-          <div id="donut" class="donut-wrap"></div>
-          <div id="apps" class="apps"></div>
-        </div>
+        <div id="apps" class="apps"></div>
       </section>
+
+      <section class="block" id="recentCard">
+        <div class="block-head">
+          <h2 data-i18n="recent.title">最近 7 天</h2>
+          <span class="hint" data-i18n="recent.sub">外圈前台 · 内圈活跃，点一天看当天详情</span>
+        </div>
+        <div id="recent" class="strip"></div>
+      </section>
+
+      <footer class="foot">
+        <span class="ver" id="verText">v0.1.0</span>
+        <button id="openRepo" class="foot-link" data-i18n="side.repo">开源仓库 · GPL-3.0</button>
+        <span class="foot-note" data-i18n="side.hint1">每 5 秒记录一次前台窗口</span>
+      </footer>
     </main>
 
     <div id="drawer" class="drawer hidden">
@@ -106,7 +92,7 @@
         <div class="drawer-head">
           <div>
             <h3 id="drawerTitle">应用</h3>
-            <p id="drawerSub" class="sub"></p>
+            <p id="drawerSub" class="hero-sub"></p>
           </div>
           <div class="drawer-actions">
             <button id="drawerExclude" class="ghost small" data-i18n="drawer.exclude">不统计这个应用</button>
@@ -123,7 +109,7 @@
           <h3 id="updTitle">检查更新</h3>
           <button id="updClose" class="ghost" data-i18n="upd.close">关闭</button>
         </div>
-        <p id="updLine" class="sub">—</p>
+        <p id="updLine" class="hero-sub">—</p>
         <div id="updNotes" class="upd-notes"></div>
         <div class="modal-foot">
           <label class="chk">
@@ -190,26 +176,6 @@
           <div class="upd-actions"><button id="checkUpdate" class="ghost" data-i18n="side.check">检查更新</button></div>
         </div>
 
-        <div class="set-grid">
-          <div class="set-group about">
-            <h4 data-i18n="set.about">关于</h4>
-            <button id="setRepo" class="link-btn">github.com/neurotracee/screen-ledger</button>
-            <button id="setRepoGitee" class="link-btn">gitee.com/bio234/screen-ledger</button>
-            <button id="starGh" class="link-btn" data-i18n="set.starGh">⭐ 去 GitHub 点 Star</button>
-            <button id="starGitee" class="link-btn" data-i18n="set.starGitee">⭐ 去 Gitee 点 Star</button>
-            <p class="set-note" data-i18n="set.starNote">两个仓库的 Star 是分开算的。用得顺手的话，两边各点一次就是最大的支持，不点也一样免费、功能不缺。</p>
-            <button id="setDiff" class="link-btn" data-i18n="set.diff">与原版的差异：保留 / 删除 / 新增</button>
-            <p class="set-note" data-i18n="set.repoNote">两个仓库同一份代码、同一版本号。GitHub 打不开就走 Gitee 镜像，那边只放最新版附件。</p>
-            <p class="set-note" data-i18n="set.diffNote">逐版说明见 Releases。</p>
-          </div>
-
-          <div class="set-group thanks">
-            <h4 data-i18n="set.thanks">赞赏</h4>
-            <img class="qr" src="thanks-qr.png" alt="赞赏码" />
-            <p class="set-note" data-i18n="set.thanksNote">如果有帮助，可以请我喝杯奶茶。完全自愿，不打赏也一样免费、功能不缺。</p>
-          </div>
-        </div>
-
         <div class="set-group wide">
           <h4 data-i18n="set.scope">统计范围</h4>
           <p class="set-note" data-i18n="set.sub">原始流水一条不少，这里只决定哪些进程不进汇总。</p>
@@ -225,11 +191,32 @@
           <div class="chips" id="builtinChips"></div>
           <p class="set-note" data-i18n="set.manualNote">手动排除在应用抽屉里点「不统计这个应用」加进来，点 × 恢复统计。</p>
           <div class="chips" id="manualChips"></div>
-          <p class="set-note tiny2">
-            <span data-i18n="side.credit1">指导作者：项目创作时为初中生</span>
-            <span data-i18n="side.credit2">· 豆包工作任务 × DeepSeek-V4.1-Flash</span>
-          </p>
         </div>
+
+        <div class="set-grid">
+          <div class="set-group about">
+            <h4 data-i18n="set.about">关于</h4>
+            <div class="link-row">
+              <button id="setRepo" class="tag-btn">GitHub</button>
+              <button id="setRepoGitee" class="tag-btn">Gitee</button>
+              <button id="starGh" class="tag-btn" data-i18n="set.starGh">⭐ GitHub Star</button>
+              <button id="starGitee" class="tag-btn" data-i18n="set.starGitee">⭐ Gitee Star</button>
+            </div>
+            <p class="set-note" data-i18n="set.repoNote">两个仓库同一份代码、同一版本号。Star 两边分开算，顺手就点，不点也一样免费、功能不缺。</p>
+            <button id="setDiff" class="link-btn" data-i18n="set.diff">与原版的差异：保留 / 删除 / 新增</button>
+          </div>
+
+          <div class="set-group thanks">
+            <h4 data-i18n="set.thanks">赞赏</h4>
+            <img class="qr" src="thanks-qr.png" alt="赞赏码" />
+            <p class="set-note" data-i18n="set.thanksNote">如果有帮助，可以请我喝杯奶茶。完全自愿，不打赏也一样免费、功能不缺。</p>
+          </div>
+        </div>
+
+        <p class="set-foot">
+          <span data-i18n="side.credit1">指导作者：项目创作时为初中生</span>
+          <span data-i18n="side.credit2">豆包工作任务 × DeepSeek-V4.1-Flash</span>
+        </p>
       </div>
     </div>
 
