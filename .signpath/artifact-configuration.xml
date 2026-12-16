@@ -2,7 +2,7 @@
 <!--
   SignPath 签名产物配置：便携包是一个 zip，里面只有一个需要签名的 PE 文件。
   上传到 SignPath 后，用这个文件定义「签什么、签完怎么装回去」。
-  product name / version 由构建脚本的 electron-packager 参数写入（屏幕时间账本 / 1.0.0.1），
+  product name / version 由构建脚本的 electron-packager 参数写入（屏幕时间账本 / 1.0.1.1），
   SignPath 侧再用 metadata restrictions 强制校验，避免签错包。
 -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration" version="1.0">
