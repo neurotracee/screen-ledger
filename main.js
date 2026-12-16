@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const { spawn, execFileSync } = require('node:child_process');
 const { t, normalize: normalizeLang, fromLocale } = require('./renderer/i18n');
 const updater = require('./update');
+const selfUpdate = require('./self-update');
 
 const SAMPLE_SECONDS = 5;
 const ACTIVE_IDLE_SECONDS = 15; // "碰了鼠标/键盘/触屏" 的判定：空闲小于 15 秒
@@ -1000,6 +1001,46 @@ ipcMain.handle('set-excluded', (_e, proc, on) => {
 ipcMain.handle('set-lang', (_e, lang) => setLang(lang));
 
 ipcMain.handle('check-update', () => runUpdateCheck());
+
+// 原地更新：下载新版便携包 → 解压校验 → 启动替换助手 → 应用退出，助手覆盖当前安装目录后重新拉起
+let installInFlight = null;
+ipcMain.handle('install-update', async (_e, payload) => {
+  if (installInFlight) return installInFlight;
+  const send = (p) => {
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-progress', p);
+    } catch {
+      /* ignore */
+    }
+  };
+  installInFlight = (async () => {
+    try {
+      const res = await selfUpdate.prepareInstall({
+        urls: (payload && payload.urls) || [],
+        version: (payload && payload.version) || '',
+        allowed: updater.allowedDownload,
+        onProgress: send,
+      });
+      if (!res.ok) {
+        send({ phase: 'error', error: res.error, detail: res.detail || '' });
+        return res;
+      }
+      send({ phase: 'restarting' });
+      setTimeout(() => {
+        quitting = true;
+        app.quit();
+      }, 900);
+      return res;
+    } catch (err) {
+      const detail = String(err && err.message ? err.message : err);
+      send({ phase: 'error', error: 'unexpected', detail });
+      return { ok: false, error: 'unexpected', detail };
+    } finally {
+      installInFlight = null;
+    }
+  })();
+  return installInFlight;
+});
 
 ipcMain.handle('set-auto-check', (_e, on) => {
   config.autoCheck = !!on;
