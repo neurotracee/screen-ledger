@@ -61,3 +61,6 @@ Write-Output "zip: $zip ($mb MB)"
 
 # 收尾自检：体积上限、UTF-8 文件名、debug.log、ico 七档尺寸与四角透明、内容占比
 & (Join-Path $PSScriptRoot 'verify-package.ps1') -Zip $zip
+
+# 顺带把本机部署目录镜像成刚打好的这一份，并校验桌面快捷方式仍指向它
+if (Test-Path 'M:\常用软件\屏幕时间账本') { & (Join-Path $PSScriptRoot 'deploy-local.ps1') } else { Write-Output 'local: 未检测到 M:\常用软件\屏幕时间账本，跳过本机同步' }
