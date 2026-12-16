@@ -256,10 +256,11 @@ https://github.com/neurotracee/screen-ledger
 - **下载地址白名单**：只认 `github.com`、`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`codeload.github.com`、`gitee.com`、`giteeusercontent.com`（含子域），其余一律不跳转。
 - **双通道就近取**：镜像到 Gitee 后把 `update.js` 里的 `GITEE_REPO` 填上即可；中文界面优先查 Gitee，下载也优先指回 Gitee——国内 GitHub 资产 CDN 基本下不动。
 - **失败也有话说**：没发过版本、没有本平台安装包、限流、连不上，四种情况分别提示，不会把界面卡在「正在检查…」。
+- **原地自动更新**：查到新版本点「立即更新」，程序把完整便携包下载到临时目录、解压并核对版本号，退出后覆盖当前安装目录里的旧文件（只覆盖新包里有的文件，不删目录里的其他东西，不碰 `%APPDATA%\screen-ledger\data`），再自动重启。安装路径与 exe 名都没变，桌面快捷方式、开机自启仍指向同一个 exe，不需要重建；想自己下载也有「手动下载」。
 - **能关**：弹窗里有「启动时自动检查更新」（`config.json` 的 `autoCheck`）；点「这个版本先不提醒」会记下版本号（`updDismissed`），同一个版本不再打扰。
 
 <p align="center">
-  <img src="docs/screenshot-update.png" width="100%" alt="检查更新弹窗：发现新版本、当前版本、来源、更新内容清单与下载按钮">
+  <img src="docs/screenshot-update.png" width="100%" alt="检查更新弹窗：发现新版本、当前版本、来源、更新内容清单，底部是「立即更新」「手动下载」与「这个版本先不提醒」">
 </p>
 <p align="center"><sub>查到新版本时的样子（演示数据，版本号是假的）。「启动时自动检查更新」可以随时关掉。</sub></p>
 
@@ -307,7 +308,7 @@ https://github.com/neurotracee/screen-ledger
 ## 隐私说明
 
 - **默认不联网**：平时没有任何网络请求，没有统计埋点、没有广告 SDK、不需要登录。只有两件事会访问 GitHub：你点「检查更新」，或开着「启动时自动检查更新」；两次都只读公开版本号，不带账号，也不上传本机数据。
-- **更新不在程序里下载**：查到的下载页只允许白名单域名，点开交给系统浏览器，程序自己不下载、不执行任何东西。
+- **更新由程序自己下载并原地替换**：只从白名单域名取完整便携包，解压后核对包内版本号与目录结构，再覆盖当前安装目录的程序文件；不执行包里的任何脚本，不碰 `%APPDATA%\screen-ledger\data` 里的记录；查到的发布页链接同样只允许白名单域名。
 - **不读内容**：只取进程名、窗口类名与空闲秒数，不截屏、不读剪贴板、不记录键击内容。
 - **不上传**：数据不出本机，全部写在 `%APPDATA%\screen-ledger\data`。
 - **可彻底删除**：删掉该目录即清零；注册表里只有那一条自启项。
@@ -431,7 +432,7 @@ Real renders taken from the running app; the data shown is a synthetic 12-day de
 </p>
 
 <h3 align="center">Update check: public version numbers only</h3>
-<p align="center">The same retry, rate-limit and domain allow-list rules as the author's PDF tool. It never downloads or runs anything itself.</p>
+<p align="center">The same retry, rate-limit and domain allow-list rules as the author's PDF tool. “Update now” downloads the portable package from an allow-listed host, verifies it, then overwrites the current install folder in place and restarts — same exe path, shortcuts and your data stay intact.</p>
 <p align="center">
   <img src="docs/screenshot-update-en.png" width="100%" alt="Update dialog: new version found, current version, source, changelog and download button">
 </p>
@@ -454,6 +455,7 @@ Available from Settings → Updates and the tray menu. The logic is ported from 
 - No relaxed certificate checking — no `CERT_NONE` fallback. Download URLs must stay inside an allow-list (`github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `codeload.github.com`, `gitee.com`, `giteeusercontent.com`, subdomains included).
 - Optional Gitee mirror: fill `GITEE_REPO` in `update.js` and Chinese builds prefer Gitee for both lookup and download, because GitHub's asset CDN is often unreachable from mainland China.
 - Four honest failure states: nothing published, no Windows build, rate limited, unreachable. The UI never hangs on "checking…".
+- In-place automatic update: “Update now” downloads the full portable package to a temp folder, extracts it and checks the version, then overwrites old files in the current install folder (copy-over only — nothing else deleted, `%APPDATA%\screen-ledger\data` untouched) and restarts. The install path and exe name never change, so desktop shortcuts and autostart keep pointing at the updated exe. A manual download button is there too.
 - Can be turned off: "check at launch" lives in the dialog (`autoCheck`), and "skip this version" records `updDismissed` so the same version stops nagging.
 
 ## Download & install
@@ -542,7 +544,7 @@ Foreground time accrues whenever a window holds focus. Active time accrues only 
 
 ## Privacy
 
-No network access in normal use: no telemetry, no ads, no account. The only outbound request is the update check — you press the button, or leave "check at launch" on — and it reads public version numbers only. Downloads open in your own browser, restricted to allow-listed domains; the app never downloads or runs anything itself. Data stays local; deleting the data folder erases everything.
+No network access in normal use: no telemetry, no ads, no account. The only outbound request is the update check — you press the button, or leave "check at launch" on — and it reads public version numbers only. Automatic update downloads the portable package from allow-listed hosts only, verifies it, overwrites program files in place and restarts; it never touches your data folder (`%APPDATA%\screen-ledger\data`) and never runs scripts from the package. Data stays local; deleting the data folder erases everything.
 
 ## License
 

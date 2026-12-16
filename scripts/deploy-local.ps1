@@ -18,8 +18,14 @@ Get-Process -Name 'ScreenLedger' -ErrorAction SilentlyContinue | ForEach-Object 
 }
 Start-Sleep -Milliseconds 300
 
-robocopy $Src $Dst /MIR /R:2 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-$code = $LASTEXITCODE
+# M: 是 CloudDrive2 挂载，偶尔会瞬时返回 10/11（Extras/Failed），重试几次就过
+$code = 8
+for ($i = 1; $i -le 4; $i++) {
+  robocopy $Src $Dst /MIR /R:2 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+  $code = $LASTEXITCODE
+  if ($code -lt 8) { break }
+  Start-Sleep -Milliseconds 800
+}
 if ($code -ge 8) { throw "robocopy 失败（退出码 $code）" }
 
 $srcExe = Join-Path $Src 'ScreenLedger.exe'

@@ -646,12 +646,16 @@ function renderUpdate(res) {
   const line = $('#updLine');
   const notes = $('#updNotes');
   const openBtn = $('#updOpen');
+  const manualBtn = $('#updManual');
   const skipBtn = $('#updSkip');
 
   title.textContent = t('upd.title');
   notes.innerHTML = '';
   openBtn.classList.add('hidden');
+  manualBtn.classList.add('hidden');
   skipBtn.classList.add('hidden');
+  openBtn.disabled = false;
+  openBtn.textContent = t('upd.download');
 
   if (!res) return;
   if (res.ok && res.hasUpdate) {
@@ -664,8 +668,12 @@ function renderUpdate(res) {
     } else if (res.strong) {
       notes.innerHTML = `<p class="muted">${t('upd.strong')}</p>`;
     }
+    // 自动更新只做原地覆盖，不换目录、不动用户数据
+    notes.innerHTML += `<p class="muted upd-safe">${t('upd.installNote')}</p>`;
+    openBtn.textContent = t('upd.install');
     openBtn.classList.remove('hidden');
     openBtn.dataset.url = res.url || res.releasesUrl || '';
+    manualBtn.classList.remove('hidden');
     skipBtn.classList.remove('hidden');
   } else if (res.ok) {
     title.textContent = t('upd.latest', { ver: res.current });
@@ -696,9 +704,68 @@ $('#updateDlg').addEventListener('click', (e) => {
   if (e.target.id === 'updateDlg') closeUpdate();
 });
 
-$('#updOpen').addEventListener('click', (e) => {
-  const url = e.currentTarget.dataset.url || (lastUpdate && lastUpdate.releasesUrl);
+let updateBusy = false;
+let installNote = '';
+
+$('#updManual').addEventListener('click', () => {
+  const url = (lastUpdate && (lastUpdate.url || lastUpdate.releasesUrl)) || '';
   if (url) window.api.openUrl(url);
+});
+
+$('#updOpen').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  // 没有可自动更新的新版本时（例如发布页还没有安装包），这个按钮只是打开发布页
+  if (!lastUpdate || !lastUpdate.hasUpdate || !lastUpdate.urls || !lastUpdate.urls.length) {
+    const url = btn.dataset.url || (lastUpdate && lastUpdate.releasesUrl);
+    if (url) window.api.openUrl(url);
+    return;
+  }
+  if (updateBusy) return;
+  updateBusy = true;
+  installNote = $('#updNotes').innerHTML;
+  btn.disabled = true;
+  btn.textContent = t('upd.downloading');
+  const line = $('#updLine');
+  line.textContent = t('upd.downloading');
+  try {
+    const res = await window.api.installUpdate({
+      urls: lastUpdate.urls || [lastUpdate.url],
+      version: lastUpdate.latest || '',
+    });
+    if (!res || !res.ok) {
+      updateBusy = false;
+      btn.disabled = false;
+      btn.textContent = t('upd.install');
+      const why = (res && (res.error || res.detail)) || 'unknown';
+      line.textContent = t('upd.installFail', { msg: why });
+    }
+    // 成功时主进程会自己退出并重启，这里不用做什么
+  } catch (err) {
+    updateBusy = false;
+    btn.disabled = false;
+    btn.textContent = t('upd.install');
+    line.textContent = t('upd.installFail', { msg: String((err && err.message) || err) });
+  }
+});
+
+window.api.onUpdateProgress((p) => {
+  if (!p) return;
+  const line = $('#updLine');
+  if (p.phase === 'download') {
+    line.textContent = typeof p.pct === 'number' && p.pct > 0 ? t('upd.dlPct', { pct: p.pct }) : t('upd.downloading');
+  } else if (p.phase === 'extract') {
+    line.textContent = t('upd.extract');
+  } else if (p.phase === 'apply') {
+    line.textContent = t('upd.apply');
+  } else if (p.phase === 'restarting') {
+    line.textContent = t('upd.restarting');
+  } else if (p.phase === 'error') {
+    updateBusy = false;
+    const btn = $('#updOpen');
+    btn.disabled = false;
+    btn.textContent = t('upd.install');
+    line.textContent = t('upd.installFail', { msg: p.detail || p.error || 'unknown' });
+  }
 });
 
 $('#updSkip').addEventListener('click', async () => {

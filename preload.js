@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('api', {
   setExcluded: (proc, on) => ipcRenderer.invoke('set-excluded', proc, on),
   setLang: (lang) => ipcRenderer.invoke('set-lang', lang),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
+  installUpdate: (payload) => ipcRenderer.invoke('install-update', payload),
+  onUpdateProgress: (cb) => ipcRenderer.on('update-progress', (_e, payload) => cb(payload)),
   setAutoCheck: (on) => ipcRenderer.invoke('set-auto-check', on),
   setUpdateSource: (src) => ipcRenderer.invoke('set-update-source', src),
   skipVersion: (ver) => ipcRenderer.invoke('skip-version', ver),
