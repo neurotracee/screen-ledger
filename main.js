@@ -625,13 +625,13 @@ function startSidecar() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: SHOT_MODE ? 1400 : 1180,
-    height: SHOT_MODE ? 1400 : 820,
-    minWidth: 900,
-    minHeight: 640,
+    width: SHOT_MODE ? 1400 : 1240,
+    height: SHOT_MODE ? 1400 : 860,
+    minWidth: 960,
+    minHeight: 700,
     show: false,
     paintWhenInitiallyHidden: true,
-    backgroundColor: '#0f1117',
+    backgroundColor: '#eee8de',
     autoHideMenuBar: true,
     title: L('app.title'),
     icon: path.join(__dirname, 'assets', 'icon.png'),
