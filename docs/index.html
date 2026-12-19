@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>屏幕时间账本 Screen Ledger — Windows 屏幕使用时间，记成一本明白账</title>
+<meta name="description" content="屏幕时间账本是一款 Windows 10 / 11 桌面小工具：每 5 秒记录一次前台窗口，只算最前面那个应用，前台与活跃输入两套口径并排看；周一自动周报，中英双语，全程离线，数据只存本机。开源 GPL-3.0。">
+<meta name="theme-color" content="#ffffff">
+<meta name="author" content="neurotracee">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="applicable-device" content="pc,mobile">
+<meta property="og:type" content="website">
+<meta property="og:title" content="屏幕时间账本 Screen Ledger — 把屏幕时间记成一本明白账">
+<meta property="og:description" content="只算前台窗口；前台与活跃输入两套口径并排看；周一自动周报；不联网也能用。">
+<meta property="og:url" content="https://neurotracee.github.io/screen-ledger/">
+<link rel="canonical" href="https://neurotracee.github.io/screen-ledger/">
+<meta property="og:site_name" content="屏幕时间账本 · Screen Ledger">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://raw.githubusercontent.com/neurotracee/screen-ledger/main/docs/screenshot-day.png">
+<meta property="og:image:width" content="2079">
+<meta property="og:image:height" content="1313">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="屏幕时间账本 Screen Ledger">
+<meta name="twitter:description" content="每 5 秒记录一次前台窗口；前台与活跃输入两套口径；数据只存本机。">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/neurotracee/screen-ledger/main/docs/screenshot-day.png">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"SoftwareApplication",
+  "name":"屏幕时间账本",
+  "alternateName":"Screen Ledger",
+  "applicationCategory":"UtilitiesApplication",
+  "operatingSystem":"Windows 10 / 11 x64",
+  "softwareVersion":"1.0.2.1",
+  "fileSize":"98.4 MiB",
+  "inLanguage":["zh-CN","en"],
+  "license":"https://www.gnu.org/licenses/gpl-3.0.html",
+  "isAccessibleForFree":true,
+  "offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},
+  "downloadUrl":"https://github.com/neurotracee/screen-ledger/releases/latest",
+  "installUrl":"https://github.com/neurotracee/screen-ledger/releases/latest",
+  "codeRepository":"https://github.com/neurotracee/screen-ledger",
+  "url":"https://neurotracee.github.io/screen-ledger/",
+  "author":{"@type":"Person","name":"neurotracee","url":"https://github.com/neurotracee"},
+  "description":"Windows 屏幕使用时间账本：每 5 秒记录一次前台窗口，只算最前面那个应用；前台与活跃输入两套口径并排看；周一自动周报；中英双语；数据只存本机。"
+}
+</script>
+<style>
+:root{
+  --ink:#1d1d1f;
+  --ink2:#6e6e73;
+  --ink3:#86868b;
+  --line:#e5e5ea;
+  --line2:#f0f0f3;
+  --accent:#c65311;
+  --accent-h:#a9430b;
+  --orange:#e16a1f;
+  --orange-soft:#fff3e9;
+  --orange-line:#f3d8c3;
+  --green:#1a7f52;
+  --green-soft:#eaf5ee;
+  --red:#b0473a;
+  --red-soft:#fbeeec;
+  --surface:#f5f5f7;
+  --white:#ffffff;
+  --paper:#f7f3ec;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--white);color:var(--ink);
+  font:16px/1.7 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.88em;background:#f2f2f4;border:1px solid #e7e7ec;padding:1px 6px;border-radius:5px;color:var(--ink);overflow-wrap:anywhere}
+::selection{background:rgba(225,106,31,.16)}
+
+.container{width:min(1120px,calc(100% - 48px));margin:0 auto}
+section[id]{scroll-margin-top:68px}
+.band{padding:88px 0}
+.band-gray{background:var(--surface)}
+.sec-head{max-width:760px;margin:0 0 32px}
+.sec-tag{display:block;font-size:13px;font-weight:650;color:var(--accent);letter-spacing:.02em;margin-bottom:8px}
+h2{font-size:clamp(1.65rem,3.1vw,2.4rem);line-height:1.22;letter-spacing:-.025em;margin:0 0 12px;font-weight:750}
+.sub{margin:0;color:var(--ink2);font-size:16px;line-height:1.75;max-width:48em;text-wrap:pretty}
+
+/* 顶栏 */
+.site-header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.86);
+  -webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);
+  border-bottom:1px solid rgba(229,229,234,.9)}
+.header-inner{display:flex;align-items:center;gap:18px;height:60px}
+.brand{display:flex;align-items:center;gap:9px;flex:none}
+.brand-logo{width:28px;height:28px;border-radius:8px}
+.brand-text{display:flex;flex-direction:column;line-height:1.12}
+.brand-name{font-size:14.5px;font-weight:700;letter-spacing:.005em}
+.brand-sub{font-size:8.5px;letter-spacing:.15em;color:var(--ink3);font-weight:650}
+.nav-links{display:flex;gap:2px;margin:0 auto}
+.nav-links a{font-size:13.5px;color:var(--ink2);padding:6px 12px;border-radius:8px;transition:color .16s,background .16s}
+.nav-links a:hover{color:var(--ink);background:var(--surface)}
+.header-actions{display:flex;align-items:center;gap:8px;flex:none}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 20px;border-radius:10px;
+  font-size:14.5px;font-weight:600;border:1px solid transparent;transition:background .16s,border-color .16s,color .16s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-h)}
+.btn-ghost{background:#fff;border-color:#d2d2d7;color:var(--ink)}
+.btn-ghost:hover{border-color:#b8b8bf;background:#fafafa}
+.btn-sm{padding:7px 15px;font-size:13.5px;border-radius:9px}
+.btn .arrow{font-size:1em;line-height:1}
+
+/* 首屏 */
+.hero{position:relative;overflow:hidden;padding:64px 0 0;background:#fff}
+.hero::before{content:"";position:absolute;left:0;right:0;top:-120px;height:520px;pointer-events:none;
+  background:radial-gradient(640px 300px at 50% 20%,rgba(224,106,31,.075),transparent 70%)}
+.hero-inner{position:relative;z-index:1;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.eyebrow-dot{width:6px;height:6px;border-radius:50%;background:var(--orange);flex:none}
+h1{font-size:clamp(1.9rem,4.6vw,3.5rem);line-height:1.16;letter-spacing:-.035em;margin:14px auto 0;font-weight:780;max-width:15em}
+.lead{margin:16px auto 0;color:var(--ink2);font-size:clamp(15.5px,1.55vw,17px);line-height:1.8;max-width:40em}
+.lead strong{color:var(--ink);font-weight:650}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:24px 0 0}
+.hero-meta{margin:14px 0 0;font-size:12.5px;color:var(--ink3);line-height:1.7}
+
+/* 产品界面示意 */
+.hero-preview{margin:34px auto 0;max-width:980px;background:var(--paper);border:1px solid #e6dccb;border-radius:18px;padding:8px;
+  box-shadow:0 32px 64px -44px rgba(70,48,22,.4);text-align:left}
+.au-bar{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-bottom:1px solid #e8ded0;min-width:0}
+.au-brand{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink);flex:none}
+.au-brand img{width:18px;height:18px;border-radius:5px}
+.au-tabs{display:flex;align-items:center;gap:2px;margin-left:8px;background:#ece4d7;border-radius:9px;padding:3px;flex:none}
+.au-tabs span{font-size:11.5px;color:#7b7060;padding:3px 9px;border-radius:7px;white-space:nowrap}
+.au-tabs .on{background:#fffdf9;color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(60,40,20,.08)}
+.au-seg{display:flex;align-items:center;margin-left:auto;background:#ece4d7;border-radius:9px;padding:3px;flex:none}
+.au-seg span{font-size:11px;color:#7b7060;padding:3px 9px;border-radius:7px;white-space:nowrap}
+.au-seg .on{background:#fffdf9;color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(60,40,20,.08)}
+.au-content{padding:22px 24px 20px}
+.au-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:16px;border-bottom:1px solid #e8ded0}
+.au-date{display:block;font-size:11.5px;color:#847866;line-height:1.4}
+.au-big{display:block;font-size:clamp(2.3rem,4.4vw,3.2rem);font-weight:750;line-height:1.08;letter-spacing:-.04em;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
+.au-big span{font-size:.32em;font-weight:600;color:#847866;letter-spacing:0;margin:0 5px 0 3px}
+.au-facts{display:grid;grid-template-columns:repeat(2,auto);gap:5px 28px;padding-bottom:4px}
+.au-facts span{display:flex;align-items:baseline;gap:8px;font-size:11.5px;white-space:nowrap}
+.au-facts em{font-style:normal;color:#847866}
+.au-facts b{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.au-facts b.good{color:#1a7f52}
+.au-block{padding-top:15px}
+.au-block-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;font-weight:650;color:#4b443a;margin-bottom:9px}
+.au-block-head > span:last-child{font-weight:500;color:#918575;font-size:10.5px}
+.au-legend{display:inline-flex;align-items:center;gap:5px;color:#918575;font-weight:500;font-size:10.5px}
+.au-legend i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.au-legend i.fg{background:#e2d7c5}
+.au-legend i.ac{background:var(--orange);margin-left:6px}
+.au-chart{display:flex;align-items:flex-end;gap:4px;height:86px;border-bottom:1px solid #e8ded0}
+.au-chart .bar{flex:1;height:var(--h);background:#e3d8c6;border-radius:3px 3px 0 0;position:relative;min-width:0}
+.au-chart .bar i{position:absolute;left:0;right:0;bottom:0;height:var(--a);background:var(--orange);border-radius:2px 2px 0 0;display:block}
+.au-axis{display:flex;justify-content:space-between;font-size:9.5px;color:#9a8f80;padding-top:5px}
+.au-apps{padding-top:15px}
+.au-row{display:grid;grid-template-columns:14px 20px minmax(56px,74px) minmax(0,1fr) 76px 34px 46px;align-items:center;gap:8px;padding:5px 0;font-size:11.5px;font-variant-numeric:tabular-nums}
+.au-rank{color:#9a8f80;font-size:10.5px}
+.au-ico{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff}
+.au-name{color:#332f29;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.au-track{height:5px;border-radius:999px;background:#ebe2d3;overflow:hidden}
+.au-track i{display:block;height:100%;background:var(--orange);border-radius:999px}
+.au-time{text-align:right;color:#332f29;font-weight:600;white-space:nowrap}
+.au-share{text-align:right;color:#918575;font-size:10.5px}
+.au-delta{text-align:right;font-size:10.5px;color:#918575;white-space:nowrap}
+.au-delta.good{color:#1a7f52}
+.au-delta.bad{color:#b0473a}
+.preview-note{margin:14px auto 0;font-size:12px;color:var(--ink3);text-align:center;line-height:1.6}
+
+/* 数字条 */
+.stats-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:44px}
+.stat{padding:22px 16px;text-align:center;border-left:1px solid var(--line);min-width:0}
+.stat:first-child{border-left:0}
+.stat b{display:block;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-.025em;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:3px;font-size:12.5px;color:var(--ink2);line-height:1.5}
+
+/* 两种口径 */
+.compare-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.metric{padding:28px 30px 24px;min-width:0}
+.metric + .metric{border-left:1px solid var(--line)}
+.metric-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.metric-label{font-size:14px;font-weight:650;color:var(--ink)}
+.metric-pill{font-size:11.5px;color:var(--ink2);background:var(--surface);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.metric-pill.pill-orange{color:var(--accent);background:var(--orange-soft)}
+.metric-num{font-size:clamp(2.5rem,4.6vw,3.5rem);font-weight:750;line-height:1.08;letter-spacing:-.04em;margin:16px 0 16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.num-unit{font-size:.31em;font-weight:600;color:var(--ink3);letter-spacing:0;margin:0 5px 0 3px}
+.bar-track{height:8px;background:#ececef;border-radius:999px;overflow:hidden}
+.bar-fill{display:block;height:100%;border-radius:999px}
+.fill-fg{background:#c9bca8}
+.fill-act{background:var(--orange)}
+.metric-desc{margin:12px 0 0;font-size:13.5px;color:var(--ink2);line-height:1.72}
+.compare-foot{border-top:1px solid var(--line);background:#fafafa;padding:18px 30px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.compare-note{margin:0;font-size:14px;color:var(--ink2);line-height:1.7}
+.compare-note strong{color:var(--ink);font-weight:700}
+.mini-facts{display:flex;flex-wrap:wrap;gap:8px 22px}
+.fact{display:flex;flex-direction:column;gap:1px}
+.fact-k{font-size:11px;color:var(--ink3)}
+.fact-v{font-size:13.5px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.fact-v.down{color:var(--green)}
+.demo-note{margin:0;padding:0 30px 16px;background:#fafafa;font-size:12px;color:var(--ink3)}
+
+/* 功能 */
+.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.feature-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 24px 26px;min-width:0;transition:border-color .18s}
+.feature-card:hover{border-color:#cfcfd5}
+.feat-icon{width:40px;height:40px;border-radius:11px;background:var(--orange-soft);color:var(--accent);display:grid;place-items:center}
+.feat-icon svg{width:20px;height:20px}
+.feature-card h3{margin:16px 0 7px;font-size:16.5px;font-weight:650;letter-spacing:-.01em;line-height:1.4}
+.feature-card p{margin:0;font-size:14px;line-height:1.78;color:var(--ink2)}
+
+/* 界面一览 */
+.gallery-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.gtab{appearance:none;border:1px solid #d2d2d7;background:#fff;color:var(--ink2);font-size:13.5px;font-weight:600;
+  padding:8px 16px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s,border-color .16s}
+.gtab:hover{color:var(--ink);border-color:#b8b8bf}
+.gtab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.gallery-hint{display:none}
+.gallery-rail{display:block}
+.gcard{display:none;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px;margin:0}
+.gcard.active{display:block}
+.gcard img{width:100%;border-radius:11px;border:1px solid var(--line2)}
+.gcap{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px;padding:13px 8px 3px}
+.gcap-title{font-size:14.5px;font-weight:650;color:var(--ink)}
+.gcap-text{font-size:13.5px;color:var(--ink2);line-height:1.7;text-wrap:pretty}
+
+/* 隐私 */
+.privacy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.priv-card{background:var(--surface);border-radius:var(--r);padding:24px;min-width:0}
+.priv-card h3{margin:0 0 12px;font-size:16px;font-weight:650;display:flex;align-items:center;gap:9px}
+.priv-badge{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:750;flex:none}
+.badge-ok{background:var(--green-soft);color:var(--green)}
+.badge-no{background:var(--red-soft);color:var(--red)}
+.priv-list{list-style:none;margin:0;padding:0}
+.priv-list li{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid #e1e1e6;font-size:14px;color:var(--ink2);line-height:1.65}
+.priv-list li:first-child{border-top:0;padding-top:2px}
+.priv-ico{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:750;margin-top:2px}
+.ico-ok{background:var(--green-soft);color:var(--green)}
+.ico-no{background:var(--red-soft);color:var(--red)}
+.priv-text{min-width:0}
+.priv-text b{color:var(--ink);font-weight:600}
+.flow-card{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.flow-title{margin:0 0 14px;font-size:14px;font-weight:650;color:var(--ink)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.flow-step{background:var(--surface);border-radius:12px;padding:14px 15px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.flow-k{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.flow-b{font-size:13.5px;font-weight:650;color:var(--ink);line-height:1.5}
+.flow-d{font-size:12px;color:var(--ink2);line-height:1.6;overflow-wrap:anywhere}
+.flow-path{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2);line-height:1.7}
+.flow-path-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.flow-path-note{min-width:0}
+.offline-note{display:flex;align-items:flex-start;gap:10px;margin:14px 0 0;padding:14px 18px;background:var(--surface);border-radius:12px;font-size:13.5px;color:var(--ink2);line-height:1.72}
+.note-dot{width:7px;height:7px;border-radius:50%;background:var(--green);margin-top:8px;flex:none}
+
+/* 下载 */
+.dl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dl-card{display:block;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;min-width:0;transition:border-color .18s}
+.dl-card:hover{border-color:#bfbfc6}
+.dl-top{display:flex;align-items:center;gap:11px}
+.dl-badge{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;border:1px solid var(--line)}
+.dl-badge svg{width:20px;height:20px}
+.dl-badge.gh{background:#f5f5f7;color:var(--ink)}
+.dl-badge.gt{background:var(--orange-soft);border-color:var(--orange-line);color:var(--accent);font-weight:750;font-size:15px}
+.dl-titles{display:flex;flex-direction:column;min-width:0}
+.dl-kicker{font-size:11px;font-weight:650;letter-spacing:.06em;color:var(--accent)}
+.dl-title{font-size:16.5px;font-weight:650;color:var(--ink);line-height:1.35}
+.dl-arrow{margin-left:auto;font-size:17px;color:var(--ink3);flex:none;transition:transform .18s,color .18s}
+.dl-card:hover .dl-arrow{transform:translateX(3px);color:var(--ink)}
+.dl-desc{margin:12px 0 0;font-size:14px;color:var(--ink2);line-height:1.72}
+.dl-meta{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line2);font-size:12px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:6px}
+.dl-meta span{background:var(--surface);border-radius:6px;padding:2px 8px;line-height:1.6}
+.install-card{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.install-title{margin:0 0 14px;font-size:15.5px;font-weight:650}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.step{display:grid;grid-template-columns:26px minmax(0,1fr);gap:11px;align-items:start;background:var(--surface);border-radius:12px;padding:15px}
+.step-num{width:24px;height:24px;border-radius:50%;background:var(--orange-soft);color:var(--accent);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.step-body{min-width:0;display:flex;flex-direction:column;gap:3px}
+.step-b{font-size:13.5px;font-weight:650;color:var(--ink);line-height:1.5}
+.step-d{font-size:12.5px;color:var(--ink2);line-height:1.68}
+.warn{margin-top:14px;background:#fff8e8;border:1px solid #f1e0b8;border-radius:12px;padding:13px 16px;font-size:13px;color:var(--ink2);line-height:1.72}
+.warn b{color:#7d4a0f}
+
+/* FAQ */
+.faq-list{max-width:860px;border-top:1px solid var(--line)}
+.faq{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 2px;cursor:pointer;list-style:none;font-size:15px;font-weight:600;color:var(--ink);line-height:1.55}
+.faq summary::-webkit-details-marker{display:none}
+.faq-ico{flex:none;width:22px;height:22px;color:var(--ink3);font-size:18px;font-weight:400;display:grid;place-items:center;transition:transform .2s}
+.faq[open] .faq-ico{transform:rotate(45deg)}
+.faq p{margin:0;padding:0 2px 18px;font-size:14px;color:var(--ink2);line-height:1.8;max-width:46em}
+
+/* 页脚 */
+.site-footer{background:var(--surface);border-top:1px solid var(--line);padding:38px 0 46px;color:var(--ink3);font-size:13px}
+.footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px}
+.footer-brand{display:flex;align-items:center;gap:9px;margin-bottom:9px;color:var(--ink);font-weight:650;font-size:14px}
+.footer-brand img{width:24px;height:24px;border-radius:7px}
+.footer-note{margin:0;line-height:1.8;max-width:32em}
+.footer-col h4{margin:0 0 9px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:650}
+.footer-links{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.footer-links a{color:var(--ink2)}
+.footer-links a:hover{color:var(--accent)}
+.footer-bottom{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;font-size:12px;line-height:1.7}
+
+/* 响应式 */
+@media(max-width:980px){
+  .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps{grid-template-columns:1fr}
+  .au-facts{gap:5px 18px}
+  .footer-grid{grid-template-columns:1fr 1fr}
+  .footer-brand-col{grid-column:1 / -1}
+}
+@media(max-width:680px){
+  .nav-links{display:none}
+  .header-actions{margin-left:auto}
+}
+@media(max-width:760px){
+  section[id]{scroll-margin-top:60px}
+  .container{width:calc(100% - 40px)}
+  .band{padding:56px 0}
+  .sec-head{margin-bottom:22px}
+  .sub{font-size:14.5px;line-height:1.75}
+  .header-inner{height:56px}
+  .brand-sub{display:none}
+  .hero{padding:36px 0 0}
+  h1{font-size:clamp(1.8rem,8.4vw,2.25rem);margin-top:12px}
+  .lead{font-size:15px;line-height:1.75;margin-top:13px}
+  .cta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+  .cta .btn{padding:12px 12px;font-size:14px}
+  .cta .btn-primary{grid-column:1 / -1}
+  .hero-meta{font-size:12px;margin-top:12px}
+  .hero-preview{margin-top:24px;padding:6px;border-radius:15px}
+  .au-bar{height:40px;padding:0 8px;gap:6px}
+  .au-brand{font-size:11.5px;gap:5px}
+  .au-brand img{width:16px;height:16px;border-radius:4px}
+  .au-tabs{margin-left:2px;padding:2px}
+  .au-tabs span{padding:2px 7px;font-size:10.5px}
+  .au-seg{padding:2px}
+  .au-seg span{padding:2px 7px;font-size:10px}
+  .au-content{padding:14px 12px 13px}
+  .au-head{gap:10px;align-items:flex-start;padding-bottom:11px;flex-direction:column}
+  .au-date{font-size:10.5px}
+  .au-big{font-size:2.35rem}
+  .au-facts{grid-template-columns:1fr 1fr;gap:3px 12px;width:100%;padding:0}
+  .au-facts span{font-size:10.5px;gap:5px}
+  .au-block{padding-top:11px}
+  .au-block-head{font-size:10.5px;margin-bottom:6px}
+  .au-block-head > span:last-child{display:none}
+  .au-legend{font-size:10px}
+  .au-chart{height:58px;gap:2px}
+  .au-axis{font-size:8.5px;padding-top:4px}
+  .au-apps{padding-top:11px}
+  .au-row{grid-template-columns:11px 17px minmax(44px,58px) minmax(0,1fr) 60px;gap:6px;font-size:10.5px;padding:4px 0}
+  .au-ico{width:16px;height:16px;font-size:8px}
+  .au-share,.au-delta,.au-row.hide-m{display:none}
+  .au-time{font-size:10px}
+  .preview-note{font-size:11px;text-align:left;padding:0 4px}
+  .stats-strip{grid-template-columns:1fr 1fr;margin-top:28px}
+  .stat{padding:15px 10px;border-left:0;border-top:1px solid var(--line)}
+  .stat:nth-child(1),.stat:nth-child(2){border-top:0}
+  .stat:nth-child(even){border-left:1px solid var(--line)}
+  .stat b{font-size:24px}
+  .stat span{font-size:12px}
+  .sec-tag{font-size:12.5px;margin-bottom:6px}
+  h2{font-size:clamp(1.45rem,6.5vw,1.7rem);margin-bottom:9px}
+  .compare-grid{grid-template-columns:1fr}
+  .metric{padding:20px 18px 18px}
+  .metric + .metric{border-left:0;border-top:1px solid var(--line)}
+  .metric-num{font-size:2.5rem;margin:12px 0 13px}
+  .metric-desc{font-size:13px;margin-top:10px}
+  .compare-foot{padding:15px 18px;flex-direction:column;align-items:flex-start;gap:11px}
+  .compare-note{font-size:13.5px}
+  .mini-facts{gap:8px 20px}
+  .demo-note{padding:0 18px 14px;font-size:11.5px}
+  /* 功能在手机端改为单卡片列表，避免一屏一个大盒子 */
+  .feature-grid{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .feature-card{border:0;border-radius:0;border-top:1px solid var(--line2);padding:16px 16px 17px;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;grid-template-rows:auto auto}
+  .feature-card:first-child{border-top:0}
+  .feature-card:hover{border-color:var(--line2)}
+  .feat-icon{width:34px;height:34px;border-radius:9px;grid-column:1;grid-row:1 / span 2}
+  .feat-icon svg{width:17px;height:17px}
+  .feature-card h3{grid-column:2;grid-row:1;margin:0 0 2px;font-size:15px}
+  .feature-card p{grid-column:2;grid-row:2;font-size:13px;line-height:1.65}
+  /* 界面截图改为横向滑动画廊，放大单张截图 */
+  .gallery-tabs{display:none}
+  .gallery-hint{display:block;font-size:12px;color:var(--ink3);margin:-6px 0 12px}
+  .gallery-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+    margin:0 -20px;padding:2px 20px 10px;scrollbar-width:none}
+  .gallery-rail::-webkit-scrollbar{display:none}
+  .gcard{display:block;flex:0 0 86%;scroll-snap-align:center;border-radius:16px;padding:7px}
+  .gcard img{border-radius:10px}
+  .gcap{display:block;padding:11px 7px 5px}
+  .gcap-title{display:block;font-size:14px;margin-bottom:3px}
+  .gcap-text{display:block;font-size:12.5px;line-height:1.65}
+  .privacy-grid{grid-template-columns:1fr;gap:12px}
+  .priv-card{padding:18px 16px;border-radius:16px}
+  .priv-card h3{font-size:15px;margin-bottom:8px}
+  .priv-list li{padding:8px 0;font-size:13px}
+  .flow-card{padding:18px 16px;border-radius:16px}
+  .flow{grid-template-columns:1fr 1fr;gap:8px}
+  .flow-step{padding:12px}
+  .flow-b{font-size:13px}
+  .flow-d{font-size:11.5px}
+  .flow-path{margin-top:12px;padding-top:12px;font-size:12.5px;gap:6px}
+  .offline-note{padding:12px 14px;font-size:13px;line-height:1.68}
+  .dl-grid{grid-template-columns:1fr;gap:12px}
+  .dl-card{padding:18px 16px;border-radius:16px}
+  .dl-desc{font-size:13px;margin-top:10px}
+  .install-card{padding:18px 16px;border-radius:16px}
+  .steps{gap:8px}
+  .step{padding:13px 12px}
+  .warn{padding:12px 14px;font-size:12.5px}
+  .faq summary{padding:15px 0;font-size:14.5px}
+  .faq p{padding:0 0 15px;font-size:13.5px}
+  .site-footer{padding:28px 0 36px}
+  .footer-grid{grid-template-columns:1fr;gap:20px}
+  .footer-bottom{margin-top:20px;padding-top:14px;font-size:11.5px}
+}
+@media(max-width:400px){
+  .container{width:calc(100% - 36px)}
+  .gallery-rail{margin:0 -18px;padding:2px 18px 10px}
+  .gcard{flex-basis:89%}
+  .au-seg span{padding:2px 6px;font-size:9.5px}
+  .au-tabs span{padding:2px 6px;font-size:10px}
+  .au-facts span{font-size:10px;gap:4px}
+  .au-row{grid-template-columns:10px 16px 50px minmax(0,1fr) 54px;gap:5px;font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{scroll-behavior:auto!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="屏幕时间账本首页">
+      <img class="brand-logo" src="assets/icon.png" width="28" height="28" alt="">
+      <span class="brand-text"><span class="brand-name">屏幕时间账本</span><span class="brand-sub">SCREEN LEDGER</span></span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#read">两种口径</a>
+      <a href="#features">功能</a>
+      <a href="#views">界面</a>
+      <a href="#privacy">隐私</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-primary btn-sm" href="#download"><span>下载</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- 首屏 -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>Windows 10 / 11 · 本地离线 · 开源 GPL-3.0</span></span>
+      <h1>把屏幕时间，<br>记成一本明白账。</h1>
+      <p class="lead">每 5 秒记一次前台窗口，哪个应用真正占了你多少时间，一天下来一眼看清。<strong>只算最前面那个窗口</strong>，前台与活跃输入两套口径并排看；不联网也能用。</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/neurotracee/screen-ledger/releases/latest" target="_blank" rel="noopener"><span>从 GitHub 下载</span><span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="https://gitee.com/bio234/screen-ledger/releases/latest" target="_blank" rel="noopener"><span>Gitee 镜像</span></a>
+        <a class="btn btn-ghost" href="https://github.com/neurotracee/screen-ledger" target="_blank" rel="noopener"><span>查看源码</span></a>
+      </div>
+      <p class="hero-meta">Windows 10 / 11 x64 · 最新版 v1.0.2.1 · 约 98.4 MiB · 中英双语 · 免安装</p>
+
+      <!-- 产品界面示意：自适应排版，手机上也清晰 -->
+      <div class="hero-preview" role="img" aria-label="屏幕时间账本今天界面示意：前台 9 小时 26 分，活跃输入 4 小时 19 分，活跃占比 46%，电脑醒着 10 小时 59 分；24 小时分布柱状图；应用占用排行 Doubao、Edge、Word、VLC">
+        <div class="au-bar">
+          <span class="au-brand"><img src="assets/icon.png" width="18" height="18" alt=""><span>屏幕时间账本</span></span>
+          <span class="au-tabs"><span class="on">今天</span><span>本周</span><span>历史</span></span>
+          <span class="au-seg"><span class="on">前台口径</span><span>活跃输入</span></span>
+        </div>
+        <div class="au-content">
+          <div class="au-head">
+            <div>
+              <span class="au-date">12月14日 周一 · 历史快照</span>
+              <span class="au-big">9<span>小时</span>26<span>分</span></span>
+            </div>
+            <div class="au-facts">
+              <span><em>活跃输入</em><b>4 小时 19 分</b></span>
+              <span><em>较前一日</em><b class="good">↓ 12.4%</b></span>
+              <span><em>活跃占比</em><b>46%</b></span>
+              <span><em>电脑醒着</em><b>10 小时 59 分</b></span>
+            </div>
+          </div>
+          <div class="au-block">
+            <div class="au-block-head"><span>24 小时分布</span><span class="au-legend"><i class="fg"></i>前台<i class="ac"></i>活跃输入</span></div>
+            <div class="au-chart" aria-hidden="true">
+              <span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:34%;--a:10%"><i></i></span><span class="bar" style="--h:44%;--a:21%"><i></i></span><span class="bar" style="--h:22%;--a:12%"><i></i></span><span class="bar" style="--h:18%;--a:7%"><i></i></span><span class="bar" style="--h:7%;--a:4%"><i></i></span><span class="bar" style="--h:2%;--a:1%"><i></i></span><span class="bar" style="--h:50%;--a:40%"><i></i></span><span class="bar" style="--h:49%;--a:39%"><i></i></span><span class="bar" style="--h:49%;--a:5%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:20%;--a:4%"><i></i></span><span class="bar" style="--h:43%;--a:21%"><i></i></span><span class="bar" style="--h:47%;--a:39%"><i></i></span><span class="bar" style="--h:42%;--a:31%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span><span class="bar" style="--h:0%;--a:0%"><i></i></span>
+            </div>
+            <div class="au-axis" aria-hidden="true"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+          </div>
+          <div class="au-block au-apps">
+            <div class="au-block-head"><span>应用占用</span><span>较前一日 · 点一行看历史</span></div>
+            <div class="au-row"><span class="au-rank">1</span><span class="au-ico" style="background:#2d2a26">D</span><span class="au-name">Doubao</span><span class="au-track"><i style="width:59%"></i></span><span class="au-time">5 小时 33 分</span><span class="au-share">59%</span><span class="au-delta good">↑ 3.1%</span></div>
+            <div class="au-row"><span class="au-rank">2</span><span class="au-ico" style="background:#1a8fd8">E</span><span class="au-name">Edge</span><span class="au-track"><i style="width:20%"></i></span><span class="au-time">1 小时 55 分</span><span class="au-share">20%</span><span class="au-delta good">↑ 30.2%</span></div>
+            <div class="au-row"><span class="au-rank">3</span><span class="au-ico" style="background:#2b579a">W</span><span class="au-name">Word</span><span class="au-track"><i style="width:10%"></i></span><span class="au-time">57 分钟</span><span class="au-share">10%</span><span class="au-delta">无记录</span></div>
+            <div class="au-row hide-m"><span class="au-rank">4</span><span class="au-ico" style="background:#e07a24">V</span><span class="au-name">VLC</span><span class="au-track"><i style="width:10%"></i></span><span class="au-time">57 分钟</span><span class="au-share">10%</span><span class="au-delta bad">↓ 67.3%</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="preview-note">界面示意 · 演示数据为 12 天合成样本；真实渲染截图见下方「界面一览」</p>
+    </div>
+  </section>
+
+  <!-- 关键数字 -->
+  <div class="container">
+    <div class="stats-strip" aria-label="关键数字">
+      <div class="stat"><b>5 秒</b><span>采样间隔</span></div>
+      <div class="stat"><b>2 套</b><span>前台 / 活跃口径</span></div>
+      <div class="stat"><b>8 周</b><span>历史周汇总</span></div>
+      <div class="stat"><b>0 上传</b><span>数据只存本机</span></div>
+    </div>
+  </div>
+
+  <!-- 两种口径 -->
+  <section id="read" class="band band-gray">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-tag">两种口径</span>
+        <h2>同一天，两本账并排看。</h2>
+        <p class="sub">前台时长记的是「窗口挂着多久」，活跃输入记的是「真的在碰它多久」。两个数来自同一条采样流水，同一张表里随时切换。</p>
+      </div>
+      <div class="compare-card">
+        <div class="compare-grid">
+          <div class="metric">
+            <div class="metric-head"><span class="metric-label">前台口径</span><span class="metric-pill">窗口在最前就计时</span></div>
+            <div class="metric-num">9<span class="num-unit">小时</span>26<span class="num-unit">分</span></div>
+            <div class="bar-track"><span class="bar-fill fill-fg" style="width:100%"></span></div>
+            <p class="metric-desc">最小化的、收到托盘的、被别的窗口盖住的，一律不计时——同一时刻只有一个应用计时。</p>
+          </div>
+          <div class="metric">
+            <div class="metric-head"><span class="metric-label">活跃输入</span><span class="metric-pill pill-orange">最近 15 秒碰过键鼠才计时</span></div>
+            <div class="metric-num">4<span class="num-unit">小时</span>19<span class="num-unit">分</span></div>
+            <div class="bar-track"><span class="bar-fill fill-act" style="width:46%"></span></div>
+            <p class="metric-desc">鼠标、触控板、触屏或键盘有输入才累加；窗口挂着发呆、看视频没碰键鼠，不算活跃。</p>
+          </div>
+        </div>
+        <div class="compare-foot">
+          <p class="compare-note"><span>两者相差 <strong>5 小时 07 分</strong>——窗口开着，但人没在动的时间。</span></p>
+          <div class="mini-facts">
+            <span class="fact"><span class="fact-k">活跃占比</span><span class="fact-v">46%</span></span>
+            <span class="fact"><span class="fact-k">较前一天</span><span class="fact-v down">↓ 12.4%</span></span>
+            <span class="fact"><span class="fact-k">电脑醒着</span><span class="fact-v">10 小时 59 分</span></span>
+          </div>
+        </div>
+        <p class="demo-note"><span>演示数据，与上方界面示意同一天；实际界面以运行版本为准。</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 功能 -->
+  <section id="features" class="band">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-tag">能做什么</span>
+        <h2>不只是一个总时长。</h2>
+        <p class="sub">从「今天用了多久」到「这周比起上周怎么样」，把真正影响判断的几件事放在一页里。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18"/><circle cx="6.3" cy="6.5" r=".7" fill="currentColor" stroke="none"/></svg></div>
+          <h3>只算前台窗口</h3>
+          <p>最小化、缩到托盘、被别的窗口盖住，一律不计时。同一时刻只有一个应用在账上，和手机「屏幕使用时间」是一个道理。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 19V9"/><path d="M12 19V4"/><path d="M19 19v-7"/></svg></div>
+          <h3>前台 / 活跃输入双口径</h3>
+          <p>前台告诉你「挂着多久」，活跃输入告诉你「真正在碰它多久」。两套百分比、两套排行，同一张表里切换。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+          <h3>24 小时分布</h3>
+          <p>浅灰柱是前台，橙色柱是活跃输入。一天里哪几个时段在用什么，一眼就能看出来，不用翻流水。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
+          <h3>周一自动周报</h3>
+          <p>每个周一生成上周报告：活跃输入、前台（含挂机）两行，各自带与上周相比的涨跌；同一周只提醒一次。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></div>
+          <h3>统计范围自己定</h3>
+          <p>默认跳过系统组件与 Windows 自带应用；单个应用也能排除。原始流水一条不删，开关一开统计就回来。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.6 5.4 3.6 8.5s-1.1 6-3.6 8.5c-2.5-2.5-3.6-5.4-3.6-8.5S9.5 6 12 3.5z"/></svg></div>
+          <h3>中英双语</h3>
+          <p>中文 / English 一键切换；日期、时长写法、对比标签、托盘菜单与系统通知全部跟着换，默认跟随系统语言。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 界面一览 -->
+  <section id="views" class="band band-gray">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-tag">界面一览</span>
+        <h2>每一页，只回答一个问题。</h2>
+        <p class="sub">截图取自程序真实渲染；图中数据为演示用的 12 天合成样本，不是作者的真实使用记录。</p>
+      </div>
+      <div class="gallery-tabs" role="tablist" aria-label="界面截图切换">
+        <button class="gtab active" type="button" role="tab" aria-selected="true" data-panel="today">今天</button>
+        <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="week">本周</button>
+        <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="history">历史</button>
+        <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="weekly">周报</button>
+        <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="settings">设置</button>
+        <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="update">更新</button>
+      </div>
+      <p class="gallery-hint">左右滑动，查看 6 个界面</p>
+      <div class="gallery-rail">
+        <figure class="gcard active" data-panel="today">
+          <img src="assets/screenshot-day.png" width="2079" height="1313" alt="今天视图：大数字显示前台时长，右侧 2×2 事实栅格列出另一口径、较昨日涨跌、活跃输入占比与电脑醒着时长，下面是 24 小时柱状图、应用榜与最近 7 天" loading="eager" decoding="async">
+          <figcaption class="gcap"><span class="gcap-title">今天</span><span class="gcap-text">一个大数字 + 2×2 事实栅格，下面接 24 小时柱状图、应用占用榜和最近 7 天。右上角换口径，整页重算。</span></figcaption>
+        </figure>
+        <figure class="gcard" data-panel="week">
+          <img src="assets/screenshot-week.png" width="2079" height="1313" alt="本周视图：周一至周日逐天对比，右侧显示前台与活跃输入时长，顶部是本周总时长与较上周同期变化" loading="lazy" decoding="async">
+          <figcaption class="gcap"><span class="gcap-title">本周</span><span class="gcap-text">周一至周日逐天一条，右侧两列是当天的小时数；顶部是本周总量和「较上周同期」的涨跌。</span></figcaption>
+        </figure>
+        <figure class="gcard" data-panel="history">
+          <img src="assets/screenshot-history.png" width="2079" height="1313" alt="历史视图：按周汇总最近 8 周，每行显示前台、活跃输入与较上周涨跌" loading="lazy" decoding="async">
+          <figcaption class="gcap"><span class="gcap-title">历史</span><span class="gcap-text">按周汇总最近 8 周，每周一行带环比；点任意一行，跳到那一周的应用排行。</span></figcaption>
+        </figure>
+        <figure class="gcard" data-panel="weekly">
+          <img src="assets/screenshot-weekly.png" width="2079" height="1313" alt="周报横幅：先显示活跃输入，再显示前台（含挂机），两行各自带较上周涨跌百分比" loading="lazy" decoding="async">
+          <figcaption class="gcap"><span class="gcap-title">周报</span><span class="gcap-text">周一自动弹出上周报告：先「活跃输入」，再「前台（含挂机）」，两行都带较上周涨跌；点横幅直接进面板。</span></figcaption>
+        </figure>
+        <figure class="gcard" data-panel="settings">
+          <img src="assets/screenshot-settings.png" width="2079" height="1313" alt="设置弹窗：界面语言、数据目录、更新检查方式与更新源、统计范围、关于与仓库入口都在一页" loading="lazy" decoding="async">
+          <figcaption class="gcap"><span class="gcap-title">设置</span><span class="gcap-text">界面语言、数据目录、更新检查方式与更新源、统计范围、关于与仓库入口，全在一个 760px 弹窗里。</span></figcaption>
+        </figure>
+        <figure class="gcard" data-panel="update">
+          <img src="assets/screenshot-update.png" width="2079" height="1313" alt="检查更新弹窗：发现新版本，底部有立即更新、手动下载与这个版本先不提醒" loading="lazy" decoding="async">
+          <figcaption class="gcap"><span class="gcap-title">更新</span><span class="gcap-text">查到新版本可以「立即更新」原地覆盖，也可以「手动下载」；更新不动你的记录，快捷方式也不用重做。</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 隐私 -->
+  <section id="privacy" class="band">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-tag">数据与隐私</span>
+        <h2>它读什么，不读什么。</h2>
+        <p class="sub">采集只用 Windows 自带的 Win32 接口，每 5 秒写一行 JSON。源码全部公开，不需要只听这段描述。</p>
+      </div>
+      <div class="privacy-grid">
+        <div class="priv-card">
+          <h3><span class="priv-badge badge-ok">✓</span><span>只读这些</span></h3>
+          <ul class="priv-list">
+            <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>前台窗口的进程名</b>（如 chrome.exe）</span></li>
+            <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>程序的 exe 路径</b>（只为取应用图标，有就用、没有就显示首字母）</span></li>
+            <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>窗口类名</b>（只用于排除桌面、锁屏这类系统壳）</span></li>
+            <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>系统空闲秒数</b>（GetLastInputInfo 的累计值）</span></li>
+            <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>采样时间戳</b></span></li>
+          </ul>
+        </div>
+        <div class="priv-card">
+          <h3><span class="priv-badge badge-no">×</span><span>不读这些</span></h3>
+          <ul class="priv-list">
+            <li><span class="priv-ico ico-no">×</span><span class="priv-text"><b>窗口里的内容</b>、屏幕截图、录屏</span></li>
+            <li><span class="priv-ico ico-no">×</span><span class="priv-text"><b>剪贴板</b></span></li>
+            <li><span class="priv-ico ico-no">×</span><span class="priv-text"><b>你敲了哪些键、点了哪里</b></span></li>
+            <li><span class="priv-ico ico-no">×</span><span class="priv-text"><b>键鼠的具体事件与轨迹</b></span></li>
+            <li><span class="priv-ico ico-no">×</span><span class="priv-text"><b>任何账号、身份、位置信息</b></span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="flow-card">
+        <p class="flow-title"><span>一条记录是这样走完的</span></p>
+        <div class="flow" aria-label="数据流水线">
+          <div class="flow-step"><span class="flow-k">01</span><span class="flow-b">每 5 秒采样</span><span class="flow-d">前台进程名 · 窗口类名 · 空闲秒数</span></div>
+          <div class="flow-step"><span class="flow-k">02</span><span class="flow-b">原始流水</span><span class="flow-d">raw/YYYY-MM-DD.jsonl，每 5 秒一行</span></div>
+          <div class="flow-step"><span class="flow-k">03</span><span class="flow-b">按天聚合</span><span class="flow-d">days/YYYY-MM-DD.json，界面直接读取</span></div>
+          <div class="flow-step"><span class="flow-k">04</span><span class="flow-b">面板与周报</span><span class="flow-d">今天 / 本周 / 历史 / 周一自动周报</span></div>
+        </div>
+        <div class="flow-path">
+          <span class="flow-path-line"><span>数据目录：</span><code>%APPDATA%\screen-ledger\data</code></span>
+          <span class="flow-path-note">删掉这个目录即彻底清零；注册表里只有一条开机自启项。</span>
+        </div>
+      </div>
+      <p class="offline-note"><span class="note-dot" aria-hidden="true"></span><span>默认不联网，没有账号、统计埋点或广告 SDK。唯一会联网的是检查更新：只读公开版本号，不带账号、不上传记录；你点「立即更新」才会从白名单地址下载新版便携包，原地覆盖程序文件，不碰你的记录。</span></p>
+    </div>
+  </section>
+
+  <!-- 下载 -->
+  <section id="download" class="band band-gray">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-tag">下载与安装</span>
+        <h2>下载、解压、双击，<br>就开始记账。</h2>
+        <p class="sub">Windows 10 / 11 x64 只提供一个免安装便携包；GitHub 是主仓库，Gitee 是国内镜像，两边是同一个包。</p>
+      </div>
+      <div class="dl-grid">
+        <a class="dl-card" href="https://github.com/neurotracee/screen-ledger/releases/latest" target="_blank" rel="noopener">
+          <div class="dl-top">
+            <span class="dl-badge gh" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.35.78 1.05.78 2.12v3.15c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></span>
+            <span class="dl-titles"><span class="dl-kicker">主仓库</span><span class="dl-title">GitHub Releases</span></span>
+            <span class="dl-arrow" aria-hidden="true">→</span>
+          </div>
+          <p class="dl-desc">最新版本、完整更新记录与源码都在这里。打开就是最新版的 Release 页，下载 <code>ScreenLedger-…-win-x64-portable.zip</code>。</p>
+          <div class="dl-meta"><span>历代版本</span><span>完整 Release 说明</span><span>源码与 Issues</span></div>
+        </a>
+        <a class="dl-card" href="https://gitee.com/bio234/screen-ledger/releases/latest" target="_blank" rel="noopener">
+          <div class="dl-top">
+            <span class="dl-badge gt" aria-hidden="true">G</span>
+            <span class="dl-titles"><span class="dl-kicker">国内镜像</span><span class="dl-title">Gitee Releases</span></span>
+            <span class="dl-arrow" aria-hidden="true">→</span>
+          </div>
+          <p class="dl-desc">GitHub 下载不动时走这里，附件是同一个包。Gitee 单个附件上限 100 MiB，只保留当前最新版；历代旧版和完整记录去 GitHub 看。</p>
+          <div class="dl-meta"><span>下载更快</span><span>仅保留最新版附件</span><span>同代码同版本</span></div>
+        </a>
+      </div>
+      <div class="install-card">
+        <h3 class="install-title">三步开始记账</h3>
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">1</span>
+            <div class="step-body"><span class="step-b">先解压到硬盘</span><span class="step-d">例如解压到 <code>D:\软件\</code>。不要在压缩包预览窗口里直接双击 exe，否则程序会被放到临时目录，开机自启和看门狗记下的路径会失效。</span></div>
+          </div>
+          <div class="step">
+            <span class="step-num">2</span>
+            <div class="step-body"><span class="step-b">双击运行</span><span class="step-d">打开「屏幕时间账本」文件夹，第一层就是 <code>ScreenLedger.exe</code>。关窗口只是收进托盘，程序继续统计；要真正退出，托盘右键 → 退出。</span></div>
+          </div>
+          <div class="step">
+            <span class="step-num">3</span>
+            <div class="step-body"><span class="step-b">勾选开机自启（可选）</span><span class="step-d">托盘右键 →「开机自动启动」打勾即可。想更稳可以再加每 5 分钟运行一次的看门狗任务，命令写在压缩包里的 <code>使用说明.txt</code>。</span></div>
+          </div>
+        </div>
+        <div class="warn"><b>第一次运行提示「Windows 已保护你的电脑」？</b> 点「更多信息 → 仍要运行」即可。当前版本没有代码签名，这是未签名程序的正常提示，不影响任何功能。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="band">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-tag">常见问题</span>
+        <h2>你可能想先弄清楚的几件事。</h2>
+        <p class="sub">口径、隐私、数据位置和更新方式，都写在这里；更多细节在仓库 README 与「使用说明.txt」。</p>
+      </div>
+      <div class="faq-list">
+        <details class="faq" open>
+          <summary><span>它和手机上的「屏幕使用时间」有什么不一样？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
+          <p>核心口径一样：只算挂在前台的那个窗口，最小化、被遮挡的不算。搬到 Windows 后多了两套口径并排、24 小时分布、应用占用榜、历史周汇总和周一自动周报。</p>
+        </details>
+        <details class="faq">
+          <summary><span>为什么前台时间比活跃输入多很多？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
+          <p>前台只要窗口在最前面就累加，挂着看视频、开会、发呆都算；活跃输入要求最近 15 秒内碰过鼠标、触控板、触屏或键盘。差出来的就是「开着但没在动」的时间。</p>
+        </details>
+        <details class="faq">
+          <summary><span>会联网或上传我的数据吗？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
+          <p>默认不联网，没有账号、埋点或广告 SDK。唯一会联网的是检查更新：只读公开版本号，不带账号、不上传记录；你点「立即更新」才会从白名单地址下载新版便携包。所有记录只写在 <code>%APPDATA%\screen-ledger\data</code>。</p>
+        </details>
+        <details class="faq">
+          <summary><span>更新会丢数据，或让桌面快捷方式失效吗？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
+          <p>不会。记录一直存在 <code>%APPDATA%\screen-ledger\data</code>，不在安装目录里；更新只覆盖程序文件，跳过 <code>data</code> 目录。安装路径和 <code>ScreenLedger.exe</code> 名字都没变，已有的快捷方式和开机自启继续指向同一个 exe，不需要重建。</p>
+        </details>
+        <details class="faq">
+          <summary><span>为什么有的应用图标显示成字母？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
+          <p>应用图标是按 exe 路径从系统里取的。极少数商店版应用（WindowsApps 里的受保护包）拿不到 exe 图标，这时显示首字母色块，不影响计时和统计。</p>
+        </details>
+        <details class="faq">
+          <summary><span>支持 Mac、Linux 或手机吗？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
+          <p>目前只做 Windows 10 / 11 x64，其他平台没有版本。采集用的是 Windows 自带的 Win32 接口，没有跨平台计划。</p>
+        </details>
+        <details class="faq">
+          <summary><span>可以二次开发或商用吗？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
+          <p>可以，协议是 GPL-3.0（GPL-3.0-only）。分发时须保留作者署名、在程序里保留原项目地址，改过的版本要显著注明「本程序基于 https://github.com/neurotracee/screen-ledger 修改，非原作者发布」，并按 GPL-3.0 提供完整源码与修改记录。详见仓库的 <code>ADDITIONAL-TERMS.md</code>。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand-col">
+        <div class="footer-brand"><img src="assets/icon.png" width="24" height="24" alt=""><span>屏幕时间账本 · Screen Ledger</span></div>
+        <p class="footer-note">只记前台 · 双口径计时 · 全程离线。Windows 10 / 11 x64 桌面小工具，开源 GPL-3.0。<br>指导作者：项目创作时为初中生 · 开发：豆包工作任务 × DeepSeek-V4.1-Flash（豆包平台官方支持的第三方模型，非豆包自研模型）。</p>
+      </div>
+      <div class="footer-col">
+        <h4>项目</h4>
+        <ul class="footer-links">
+          <li><a href="https://github.com/neurotracee/screen-ledger" target="_blank" rel="noopener">GitHub 仓库</a></li>
+          <li><a href="https://gitee.com/bio234/screen-ledger" target="_blank" rel="noopener">Gitee 镜像</a></li>
+          <li><a href="https://github.com/neurotracee/screen-ledger/releases" target="_blank" rel="noopener">Release 更新记录</a></li>
+          <li><a href="https://github.com/neurotracee/screen-ledger/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0 许可证</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>同一位作者</h4>
+        <ul class="footer-links">
+          <li><a href="https://github.com/neurotracee/pdf-privacy-masker" target="_blank" rel="noopener">PDF 隐私打码工具</a></li>
+          <li><a href="https://github.com/neurotracee/auto-swipe" target="_blank" rel="noopener">自动滑屏器 AutoSwipe</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 屏幕时间账本项目作者 · 界面与文字均为真实功能说明，演示数据为合成样本</span>
+      <span>GPL-3.0-only · 附加署名条款见 ADDITIONAL-TERMS.md</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.gtab'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.gcard'));
+  function show(name){
+    tabs.forEach(function(t){
+      var on = t.getAttribute('data-panel') === name;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    cards.forEach(function(c){
+      c.classList.toggle('active', c.getAttribute('data-panel') === name);
+    });
+  }
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){ show(t.getAttribute('data-panel')); });
+  });
+})();
+</script>
+</body>
+</html>
