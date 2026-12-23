@@ -19,6 +19,7 @@
       <nav class="tabs">
         <button class="tab active" data-view="day" data-i18n="nav.today">今天</button>
         <button class="tab" data-view="week" data-i18n="nav.week">本周</button>
+        <button class="tab" data-view="reports" data-i18n="nav.reports">报告</button>
         <button class="tab" data-view="history" data-i18n="nav.history">历史</button>
       </nav>
 
@@ -42,7 +43,22 @@
     </header>
 
     <main class="main">
+      <div id="trafficHint" class="hintbar hidden"></div>
       <div id="banner" class="banner hidden"></div>
+
+      <div id="reportControls" class="report-controls hidden">
+        <div class="seg" id="reportKindSeg">
+          <button type="button" data-kind="week" data-i18n="report.kindWeek">周报</button>
+          <button type="button" data-kind="month" data-i18n="report.kindMonth">月报</button>
+          <button type="button" data-kind="quarter" data-i18n="report.kindQuarter">季报</button>
+          <button type="button" data-kind="year" data-i18n="report.kindYear">年报</button>
+        </div>
+        <div class="report-nav">
+          <button type="button" id="reportPrev" class="icon-btn" title="上一期" aria-label="上一期">‹</button>
+          <span id="reportRangeLabel" class="hero-sub">—</span>
+          <button type="button" id="reportNext" class="icon-btn" title="下一期" aria-label="下一期">›</button>
+        </div>
+      </div>
 
       <section class="hero">
         <div class="hero-head">
@@ -55,7 +71,9 @@
         </div>
       </section>
 
-      <section class="block">
+      <div id="missingNote" class="missing-note hidden"></div>
+
+      <section class="block" id="chartCard">
         <div class="block-head">
           <h2 id="chartTitle">24 小时分布</h2>
           <div class="legend" id="legend">
@@ -73,6 +91,14 @@
           <span class="hint" id="appsHint" data-i18n="apps.hint">点一行看历史</span>
         </div>
         <div id="apps" class="apps"></div>
+      </section>
+
+      <section class="block" id="metricsCard" hidden>
+        <div class="block-head">
+          <h2 id="metricsTitle">性能与流量</h2>
+          <span class="hint" id="metricsHint"></span>
+        </div>
+        <div id="metricsBody"></div>
       </section>
 
       <section class="block" id="recentCard">
@@ -195,6 +221,24 @@
           <div class="chips" id="builtinChips"></div>
           <p class="set-note" data-i18n="set.manualNote">手动排除在应用抽屉里点「不统计这个应用」加进来，点 × 恢复统计。</p>
           <div class="chips" id="manualChips"></div>
+        </div>
+
+        <div class="set-group wide">
+          <h4 data-i18n="set.notify">通知与报告</h4>
+          <div class="notify-grid">
+            <label class="chk big"><input type="checkbox" id="notifyWeekly" /><span data-i18n="set.notifyWeekly">每周报告</span></label>
+            <label class="chk big"><input type="checkbox" id="notifyMonthly" /><span data-i18n="set.notifyMonthly">每月报告</span></label>
+            <label class="chk big"><input type="checkbox" id="notifyQuarterly" /><span data-i18n="set.notifyQuarterly">季度报告</span></label>
+            <label class="chk big"><input type="checkbox" id="notifyYearly" /><span data-i18n="set.notifyYearly">年度报告</span></label>
+            <label class="chk big"><input type="checkbox" id="notifyTraffic" /><span data-i18n="set.notifyTraffic">流量数据（上传/下载及变化）</span></label>
+          </div>
+          <p class="set-note" data-i18n="set.notifyNote">默认全部开启；关闭某一项后，该类通知和报告弹窗不再提醒。</p>
+          <p class="set-sub" data-i18n="set.trafficScope">流量统计口径</p>
+          <div class="seg2" id="trafficScopeSeg" role="group">
+            <button type="button" data-scope="system" data-i18n="set.trafficSystem">整机流量（默认）</button>
+            <button type="button" data-scope="app" data-i18n="set.trafficApp">分应用流量</button>
+          </div>
+          <p class="set-note" data-i18n="set.trafficNote">整机统计最准确；分应用流量需要系统权限/驱动级采集，部分环境可能只能显示近似数据或不可用。</p>
         </div>
 
         <div class="set-grid">

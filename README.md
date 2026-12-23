@@ -44,7 +44,7 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 
 应用榜显示系统识别的真实图标。长期驻留的系统壳程序与 Windows 内置应用默认不计入统计，可在设置里的「统计范围」调整，单个应用也能单独排除；原始采样照旧保留，开关恢复后统计随之回来。
 
-每周一自动生成上周（周一至周日）报告，分「活跃输入」与「前台（含挂机）」两行，各自给出与上周相比的百分比变化。点通知或横幅可回到对应视图，并下钻到单个应用近两周的曲线。
+每周一、每月 1 日、每季度结束后首日、每年 1 月 1 日会生成对应周期的报告，对比时采用「有效开机日均」，没有可对比的历史数据会明确写「无有效对比数据」，不会拿空白天数硬算。每天和每个周期还会汇总 CPU（中央处理器）、GPU（图形处理器）、内存占用百分比、估算功率与消耗电量（mAh，毫安时），以及上传 / 下载流量（默认按整机统计，首次提示后可在设置里改写口径并切换分应用）；点通知或横幅可回到报告或应用视图，并下钻到单个应用近两周的曲线。
 
 ---
 
@@ -53,17 +53,17 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 截图取自程序真实渲染，屏幕里的像素没有改动。图中数据为演示用的合成样本，不是作者的真实使用记录。
 
 <br>
-<h3 align="center">今天：一个大数字，一张 24 小时图</h3>
-<p align="center">大数字就是当前口径的总时长，右边四行小字补上另一套口径、跟前一天的涨跌、活跃占比、电脑醒着多久。浅灰是前台，橙色是活跃输入；右上角换口径，整页重算。</p>
+<h3 align="center">今天：一个大数字，一张 24 小时图，外加性能与流量</h3>
+<p align="center">大数字就是当前口径的总时长，右边四行小字补上另一套口径、跟前一天的涨跌、活跃占比、电脑醒着多久。浅灰是前台，橙色是活跃输入；右上角换口径，整页重算。页面下方新增性能与流量卡片：CPU、GPU、内存、功率、电量、上传与下载，并可按应用展开明细。</p>
 <p align="center">
-  <img src="docs/screenshot-day.png" width="100%" alt="今天视图：顶部一个大数字显示前台时长，右侧四行小字给出活跃输入、较昨日涨跌、活跃占比与电脑醒着时长；下面依次是 24 小时分布柱状图、应用占用排行、最近 7 天细柱">
+  <img src="docs/screenshot-day.png" width="100%" alt="今天视图：顶部一个大数字显示前台时长，右侧显示活跃输入、较昨日涨跌、活跃占比与电脑醒着时长；下方是 24 小时分布柱状图、应用占用排行，以及 CPU、GPU、内存、功率、电量、上传与下载七项性能与流量卡片和按应用明细">
 </p>
 <br>
 
-<h3 align="center">统计范围：哪些进程算进账，自己决定</h3>
-<p align="center">应用榜上每行左边是软件自己的图标（按 exe 从系统里取，缓存在本地）；设置里的「统计范围」能一键排除系统组件和 Windows 自带应用，也能在应用抽屉里对单个软件点「不统计这个应用」。原始流水一条不删，关掉开关数据原样回来。</p>
+<h3 align="center">设置：通知开关、流量口径与统计范围</h3>
+<p align="center">应用榜上每行左边是软件自己的图标（按 exe 从系统里取，缓存在本地）；设置里的「统计范围」能一键排除系统组件和 Windows 自带应用，也能在应用抽屉里对单个软件点「不统计这个应用」。原始流水一条不删，关掉开关数据原样回来。此次新增周报、月报、季报、年报与流量通知开关，以及整机 / 分应用流量口径切换（默认整机，首次提示后不再打扰）。</p>
 <p align="center">
-  <img src="docs/screenshot-settings.png" width="100%" alt="设置弹窗：界面语言与数据目录、更新检查方式与更新源、统计范围（排除系统组件、排除 Windows 自带应用、手动排除名单），底部是仓库与 Star 入口">
+  <img src="docs/screenshot-settings.png" width="100%" alt="设置弹窗：界面语言与数据目录、更新源、统计范围、周报月报季报年报与流量通知开关、整机与分应用流量口径，以及关于与仓库入口">
 </p>
 <br>
 
@@ -88,10 +88,10 @@ Windows 没有手机那种「屏幕使用时间」面板，这个程序补上：
 </p>
 <br>
 
-<h3 align="center">周报：周一自己弹出来，先说「真在用」多久</h3>
-<p align="center">第一行是「活跃输入」——15 秒内碰过键鼠/触屏的时间；第二行是「前台（含挂机）」——窗口挂着不动的也算。两行都带相较前一周的涨跌百分比，不是干巴巴一个总时长。同一周只提醒一次，点横幅直接进面板。</p>
+<h3 align="center">报告：周 / 月 / 季 / 年一页看全</h3>
+<p align="center">按周期切换周报、月报、季报、年报，可翻看上一期 / 下一期。顶部显示总时长、有效开机日均和较上期变化；缺机日会单独列出并注明「无记录 / 未开机」，没有可对比数据时如实写「无有效对比数据」。下方是应用占用排行和性能与流量卡片，百分比均按有效开机日均口径计算。</p>
 <p align="center">
-  <img src="docs/screenshot-weekly.png" width="100%" alt="周报横幅：先活跃输入、再前台含挂机，两行各自带较上周涨跌百分比">
+  <img src="docs/screenshot-reports.png" width="100%" alt="月报界面：顶部显示月报总时长、有效开机日均、较上月百分比变化与浏览器使用；中间是应用占用排行；底部是 CPU、GPU、内存、功率、电量、上传与下载流量七项指标与按应用明细">
 </p>
 
 ---
@@ -223,9 +223,11 @@ https://github.com/neurotracee/screen-ledger
 | 前台窗口所属程序的**exe 路径**（只为取应用图标，有就用、没有就显示首字母） | 你敲了哪些键、点了哪里 |
 | 窗口类名（只用于排除桌面、锁屏这类系统壳） | 键鼠的具体事件与轨迹 |
 | 系统的**空闲秒数**（`GetLastInputInfo` 的累计值） | 任何账号、身份、位置信息 |
+| 各进程的 **CPU / 内存占用**、GPU 引擎利用率（`PerformanceCounter` / 进程计数器） | 进程内存里的内容、文件内容 |
+| 电池充放电速率与电压（`CallNtPowerInformation` / WMI）、整机网卡**收发字节计数** | 具体访问了哪些网址、数据包内容、剪贴板 |
 | 采样时间戳 |  |
 
-实现方式是每 5 秒调用一次 Win32 的 `GetForegroundWindow` / `GetWindowThreadProcessId` / `GetLastInputInfo`，把「进程名 + 空闲秒数」写一行 JSON。采样脚本是 `sidecar/tracker.ps1`，全部源码在仓库里，不需要只信这段描述。
+实现方式是每 5 秒调用一次 Win32 的 `GetForegroundWindow` / `GetWindowThreadProcessId` / `GetLastInputInfo`，把「进程名 + 空闲秒数」写一行 JSON；`sidecar/metrics.ps1` 每 30 秒读取系统计数器与网卡字节计数，只保存数值。两个采样脚本的全部源码都在仓库里，不需要只信这段描述。
 
 ## 它是怎么记的
 
@@ -233,15 +235,18 @@ https://github.com/neurotracee/screen-ledger
 - **活跃输入时长**：只有**最近 15 秒内碰过鼠标 / 触控板 / 触屏 / 键盘**才累加。阈值写在 `config.json` 的 `idleThreshold`，可以自己改。
 - **排除清单**：`electron`（自己的窗口）、`LockApp`、`LogonUI`、`ShellExperienceHost`，以及窗口类 `Progman` / `WorkerW` / `Windows.UI.Core.CoreWindow`——桌面、锁屏、开始菜单都不算你在用电脑。
 - **统计范围可以改**：默认会跳过一批「一直前台但不算在用软件」的系统组件（ShellHost、TextInputHost、搜索、开始菜单等），以及资源管理器、终端、记事本这类 Windows 自带应用；两个开关都能在「统计设置」里关掉。手动排除名单用进程名匹配，只影响汇总，原始流水照旧保留。
-- **周报判定**：周一运行时生成上一周的周报（ISO 周编号，如 `2026-W49`），同一周只弹一次，记录在 `config.json` 的 `lastWeeklyReport`。
-- **聚合方式**：原始流水 `raw\YYYY-MM-DD.jsonl` 是唯一事实来源，`days\YYYY-MM-DD.json` 由它重建——所以程序重启、崩溃恢复都不会重复累加。
+- **报告周期**：周一提醒上一周（ISO 周编号，如 `2026-W49`）、每月 1 日提醒上个月、每季度结束后的首日提醒上一季度、每年 1 月 1 日提醒上一年；同一周期只提醒一次，分别记在 `config.json` 的 `lastWeeklyReport` / `lastMonthlyReport` / `lastQuarterReport` / `lastYearReport`。
+- **补发与缺机日**：关机错过提醒时，下次启动会补发；只详展最近一期，更早的期数合并省略。报告会列出统计范围内无记录 / 未开机的日期，并在计算日均时刨除这些天；如果上一周期没有记录，对比位置显示「无有效对比数据」。
+- **性能与流量采样**：`sidecar/metrics.ps1` 每 30 秒采集一次系统与各应用的 CPU / GPU / 内存占用、电池功率与 mAh（估算）、整机上传 / 下载字节数，汇总到 `metrics\days\YYYY-MM-DD.json`；原始样本 `metrics\raw\YYYY-MM-DD.jsonl` 保留 30 天。
+- **流量口径**：默认按整机统计（上传、下载均只记字节数，不读内容），可在设置里切换「分应用流量」；无管理员权限的普通环境暂不能读取分应用字节数，界面会如实显示不可用，不会编造数据。首次出现流量报告时会提示可在设置切换，修改或确认后不再重复提示。
+- **聚合方式**：屏幕时间原始流水 `raw\YYYY-MM-DD.jsonl` 是唯一事实来源，`days\YYYY-MM-DD.json` 由它重建——所以程序重启、崩溃恢复都不会重复累加。性能与流量原始流水同理可由 `metrics\raw\` 重建。
 
 ## 双语界面
 
 - **两套完整文案，不是机翻占位**：简体中文 / English 各一份，界面里没有「只翻译了一半」的地方。
 - **切换入口**：顶栏右侧齿轮 →「设置」→「界面语言」；或托盘右键 →「界面语言」→ 跟随系统 / 简体中文 / English。
 - **默认跟随系统**：`config.json` 的 `lang` 存 `auto`（跟随系统）/ `zh` / `en`，看不懂系统语言时按中文处理。
-- **跟着换的不只是按钮**：日期（`12月13日 周日` ↔ `Sun, Dec 13`）、时长（`5 小时 53 分` ↔ `5 h 53 m`）、对比标签（`较昨日同期` ↔ `vs same time yesterday`）、应用名（微信 ↔ WeChat）、托盘菜单、系统通知、周报横幅，全都换。
+- **跟着换的不只是按钮**：日期（`12月13日 周日` ↔ `Sun, Dec 13`）、时长（`5 小时 53 分` ↔ `5 h 53 m`）、对比标签（`较昨日同期` ↔ `vs same time yesterday`）、应用名（微信 ↔ WeChat）、托盘菜单、系统通知、周 / 月 / 季 / 年报告横幅，全都换。
 - **英文术语首次出现给中文释义**：这是同一位作者的写作习惯，文档里也一样。
 
 ## 检查更新（唯一会联网的地方）
@@ -279,17 +284,22 @@ https://github.com/neurotracee/screen-ledger
 
 ```
 %APPDATA%\screen-ledger\data\
-├─ raw\2026-12-13.jsonl    # 每 5 秒一行的原始流水
-├─ days\2026-12-13.json    # 按天聚合的结果
-├─ reports\2026-W50.json   # 每周一自动生成的周报
-└─ config.json             # 空闲阈值、界面语言、是否自动检查更新、上次提醒的周
+├─ raw\2026-12-13.jsonl            # 每 5 秒一行的屏幕时间原始流水
+├─ days\2026-12-13.json            # 按天聚合的屏幕时间
+├─ metrics\
+│  ├─ raw\2026-12-13.jsonl         # 每 30 秒一行的性能与流量原始样本（保留 30 天）
+│  └─ days\2026-12-13.json         # 按天聚合的 CPU / GPU / 内存 / 功率 / mAh / 流量
+├─ reports\2026-W50.json           # 周 / 月 / 季 / 年报告归档
+└─ config.json                     # 空闲阈值、界面语言、通知开关、流量口径、已提醒周期
 ```
 
 想清空重来，直接删掉 `data` 目录即可；想换位置，启动前设环境变量 `SCREENLEDGER_DATA`（开发时用它指向演示数据）。
 
 ## 已知限制
 
-- **5 秒粒度**：采样间隔 5 秒，短于 5 秒的窗口切换可能被合并，长时间统计的误差在 5 秒量级。
+- **5 秒粒度**：屏幕时间采样间隔 5 秒，短于 5 秒的窗口切换可能被合并，长时间统计的误差在 5 秒量级；性能与流量采样间隔 30 秒，峰值会被平均掉。
+- **功率与电量是估算值**：有电池时优先读系统放电速率，否则按 CPU / GPU 负载模型估算；没有电池的台式机会显示「不可用」，不会伪造数据。
+- **分应用流量依赖系统权限**：Windows 普通权限下拿不到逐进程网络字节数，默认整机流量可正常采集；切到分应用口径时如当前环境不可用会明确标注，不会编造数字。
 - **「电脑醒着」是近似的**：用采样覆盖时长代表，睡眠或关机就断。要精确到几点开机、几点关机，得接 Windows 事件日志（6005 / 6006），目前没做。
 - **只统计前台**：同一时刻只有一个应用计时。分屏同时用两个程序时，只有拿到焦点的那个算。
 - **进程名不是产品名**：`chrome.exe` 可能是网页版微信，也可能是在线文档，本工具分不出来，只按进程归堆。
@@ -360,7 +370,7 @@ GNU General Public License for more details.
 
 这个程序不是任何仓库的 fork。思路参考了 [ActivityWatch](https://github.com/ActivityWatch/activitywatch)（AFK 判定、时间线记法）和 Backglance（日/周呈现方式），代码全部重写，形态也从「服务端 + 浏览器面板」换成了一个桌面程序。
 
-保留了它们的本地优先与「碰了才算活跃」的取舍，去掉了服务端、浏览器面板和数据库，新增了双口径并排、周一自动周报、双语界面、检查更新、真实应用图标和统计范围。
+保留了它们的本地优先与「碰了才算活跃」的取舍，去掉了服务端、浏览器面板和数据库，新增了双口径并排、周 / 月 / 季 / 年报告、按应用的性能占用与整机流量、双语界面、检查更新、真实应用图标和统计范围。
 
 - 逐项清单（保留 / 删除 / 新增）：[MODIFICATIONS.md](MODIFICATIONS.md)
 - 每一版具体改了什么：[Releases](https://github.com/neurotracee/screen-ledger/releases)
@@ -430,7 +440,7 @@ Real renders taken from the running app; the data shown is a synthetic 12-day de
 <h3 align="center">Weekly report: it shows up on Monday</h3>
 <p align="center">Line one is active input, line two is foreground time including idle; both carry the change versus the previous week. Clicking the banner opens the panel. One reminder per week.</p>
 <p align="center">
-  <img src="docs/screenshot-weekly-en.png" width="100%" alt="Weekly banner: active input first, then foreground including idle, each with a percentage change">
+  <img src="docs/screenshot-reports-en.png" width="100%" alt="English monthly report: total time, recorded-day average, change vs last month, browser usage, app ranking, and performance and traffic cards">
 </p>
 
 <h3 align="center">Update check: public version numbers only</h3>

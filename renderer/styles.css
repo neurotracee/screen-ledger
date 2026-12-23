@@ -342,6 +342,8 @@ body[data-lang="en"] .brand-sub { display: none; }
 
 .wbar-row.link { cursor: pointer; }
 .wbar-row.link:hover { background: #f5efe5; }
+.wbar-row.missing { opacity: 0.5; }
+.wbar-row.missing .day { font-style: italic; }
 
 .note { margin: 10px 8px 0; font-size: 11.5px; color: var(--ink3); }
 
@@ -742,6 +744,107 @@ button.chip:hover { background: #fff; border-color: #d5c8b4; }
   color: #aaa090;
 }
 
+/* ---------------- 报告与资源指标 ---------------- */
+
+.report-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+.report-nav { display: flex; align-items: center; gap: 8px; }
+.report-nav .icon-btn { font-size: 18px; line-height: 1; padding-bottom: 2px; }
+
+.hintbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid #efcdb6;
+  background: var(--brand-wash);
+  color: var(--ink2);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.hintbar .hint-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+.metric-tiles {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.metric-tile {
+  background: var(--sheet);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+.metric-tile .k { display: block; font-size: 10.5px; color: var(--ink3); white-space: nowrap; }
+.metric-tile .v {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.metric-tile .v small { font-size: 10.5px; font-weight: 550; color: var(--ink3); }
+
+.metrics-wrap { overflow-x: auto; }
+.metrics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.metrics-table th {
+  text-align: right;
+  font-size: 10.5px;
+  font-weight: 550;
+  color: var(--ink3);
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.metrics-table th:first-child, .metrics-table td:first-child { text-align: left; }
+.metrics-table td {
+  text-align: right;
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.metrics-table tbody tr:last-child td { border-bottom: 0; }
+.metrics-name { font-weight: 550; color: var(--ink); max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.metrics-empty { color: var(--ink3); font-size: 12px; padding: 10px 2px; }
+
+.missing-note {
+  margin: 8px 0 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #f8efe3;
+  color: var(--ink2);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.notify-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 18px;
+}
+.notify-grid .chk.big { margin-top: 6px; }
+
 /* ---------------- 窄窗口 ---------------- */
 
 @media (max-width: 980px) {
@@ -764,6 +867,7 @@ button.chip:hover { background: #fff; border-color: #d5c8b4; }
   .wbar-head.hist { grid-template-columns: 100px minmax(0, 1fr) 58px 62px 68px; }
   .strip { gap: 2px; }
   .brand-sub { display: none; }
+  .metric-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
@@ -779,4 +883,6 @@ button.chip:hover { background: #fff; border-color: #d5c8b4; }
   .app-row .delta-cell { display: none; }
   .set-grid, .upd-grid { grid-template-columns: 1fr; row-gap: 14px; }
   .set-card { padding: 20px 18px 16px; }
+  .metric-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .notify-grid { grid-template-columns: 1fr; }
 }

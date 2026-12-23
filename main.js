@@ -33,14 +33,30 @@ const DATA_DIR = path.join(app.getPath('userData'), 'data');
 const RAW_DIR = path.join(DATA_DIR, 'raw');
 const DAY_DIR = path.join(DATA_DIR, 'days');
 const REPORT_DIR = path.join(DATA_DIR, 'reports');
+const METRICS_DIR = path.join(DATA_DIR, 'metrics');
+const METRICS_RAW_DIR = path.join(METRICS_DIR, 'raw');
+const METRICS_DAY_DIR = path.join(METRICS_DIR, 'days');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
-for (const dir of [DATA_DIR, RAW_DIR, DAY_DIR, REPORT_DIR]) {
+for (const dir of [DATA_DIR, RAW_DIR, DAY_DIR, REPORT_DIR, METRICS_DIR, METRICS_RAW_DIR, METRICS_DAY_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
+const METRICS_SAMPLE_SECONDS = 30;
+
+let storedConfig = null;
+try {
+  storedConfig = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+} catch {
+  /* first run */
+}
+const CONFIG_NEEDS_REPORT_BASELINE = Boolean(storedConfig) && !Object.prototype.hasOwnProperty.call(storedConfig, 'lastMonthlyReport');
+
 let config = {
   lastWeeklyReport: null,
+  lastMonthlyReport: null,
+  lastQuarterReport: null,
+  lastYearReport: null,
   idleThreshold: ACTIVE_IDLE_SECONDS,
   lang: 'auto',        // auto = 跟随系统；也可以固定 'zh' / 'en'
   autoCheck: true,     // 启动时静默查一次更新（关掉就纯手动）
@@ -49,12 +65,15 @@ let config = {
   excludeSystem: true, // 统计时跳过系统壳进程（ShellHost / TextInputHost / DWM …）
   excludeBuiltin: true, // 统计时跳过 Windows 自带应用（资源管理器 / 终端 / 记事本 …）
   excluded: [],        // 用户手动排除的进程名（小写）
+  notifyWeekly: true,
+  notifyMonthly: true,
+  notifyQuarterly: true,
+  notifyYearly: true,
+  notifyTraffic: true,
+  trafficScope: 'system', // system | app
+  trafficScopeHintDismissed: false,
 };
-try {
-  Object.assign(config, JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')));
-} catch {
-  /* first run */
-}
+if (storedConfig) Object.assign(config, storedConfig);
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf8');
 
 /* ------------------------------------------------------------ 统计范围 */
@@ -281,6 +300,7 @@ function toast(title, body, view) {
 let mainWindow = null;
 let tray = null;
 let sidecar = null;
+let metricsSidecar = null;
 let quitting = false;
 
 /* ------------------------------------------------------------------ 数据层 */
@@ -307,6 +327,24 @@ const startOfWeek = (d) => {
   const dow = (x.getDay() + 6) % 7; // Monday = 0
   return addDays(x, -dow);
 };
+const ymKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+const yKey = (d) => String(d.getFullYear());
+const qNum = (d) => Math.floor(d.getMonth() / 3) + 1;
+const qKey = (d) => `${d.getFullYear()}-Q${qNum(d)}`;
+const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+const startOfQuarter = (d) => new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1);
+const endOfMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
+const daysInRange = (from, to) => Math.round((parseKey(to) - parseKey(from)) / 86400000) + 1;
+
+// Older config files predate the new report schedule. Treat the last completed
+// periods as already seen so upgrading does not fire a backlog of notifications.
+if (CONFIG_NEEDS_REPORT_BASELINE) {
+  const now = new Date();
+  config.lastMonthlyReport = ymKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  config.lastQuarterReport = qKey(new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3 - 3, 1));
+  config.lastYearReport = yKey(new Date(now.getFullYear() - 1, 0, 1));
+  saveConfig();
+}
 
 function emptyDay(key) {
   return { date: key, uptime: 0, apps: {} };
@@ -392,6 +430,274 @@ function flushDay(key = todayKey) {
   fs.writeFileSync(path.join(DAY_DIR, `${key}.json`), JSON.stringify(dayCache.get(key)), 'utf8');
 }
 
+/* ------------------------------------------------------------ 性能与流量数据层 */
+
+const metricDayCache = new Map(); // 'YYYY-MM-DD' -> metrics day object
+let metricTodayKey = null;
+let metricRawOffset = 0;
+let metricRawPath = null;
+
+function emptyMetricsDay(key) {
+  return {
+    date: key,
+    schemaVersion: 1,
+    samples: 0,
+    coverageSec: 0,
+    total: {
+      weightSec: 0,
+      cpuW: 0,
+      gpuW: 0,
+      gpuSec: 0,
+      memW: 0,
+      powerSec: 0,
+      powerWSum: 0,
+      powerWh: 0,
+      mAh: 0,
+      up: 0,
+      down: 0,
+      appTraffic: false,
+    },
+    apps: {},
+  };
+}
+
+function loadMetricsDay(key) {
+  if (metricDayCache.has(key)) return metricDayCache.get(key);
+  let day = emptyMetricsDay(key);
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(METRICS_DAY_DIR, `${key}.json`), 'utf8'));
+    if (parsed && parsed.total) day = parsed;
+  } catch {
+    /* no metrics for this day (old data or powered off) */
+  }
+  metricDayCache.set(key, day);
+  return day;
+}
+
+function applyMetricsSample(day, rec) {
+  if (!rec || typeof rec !== 'object') return;
+  const dt = Math.min(Math.max(Number(rec.dt) || METRICS_SAMPLE_SECONDS, 0.5), 300);
+  day.samples += 1;
+  day.coverageSec += dt;
+  const t = day.total;
+  t.weightSec += dt;
+  if (Number.isFinite(rec.cpu)) t.cpuW += rec.cpu * dt;
+  if (Number.isFinite(rec.mem)) t.memW += rec.mem * dt;
+  if (Number.isFinite(rec.gpu) && rec.gpuOk !== false) {
+    t.gpuW += rec.gpu * dt;
+    t.gpuSec += dt;
+  }
+  if (rec.battery !== false && Number.isFinite(rec.powerW)) {
+    t.powerSec += dt;
+    t.powerWSum += rec.powerW * dt;
+    t.powerWh += (rec.powerW * dt) / 3600;
+    if (Number.isFinite(rec.mAh)) t.mAh += rec.mAh;
+  }
+  if (Number.isFinite(rec.up)) t.up += Math.max(0, rec.up);
+  if (Number.isFinite(rec.down)) t.down += Math.max(0, rec.down);
+  if (rec.appTraffic) t.appTraffic = true;
+
+  for (const a of Array.isArray(rec.apps) ? rec.apps : []) {
+    const name = lower(a && a.p);
+    if (!name) continue;
+    const e = (day.apps[name] ||= {
+      p: String(a.p),
+      sec: 0,
+      weightSec: 0,
+      cpuW: 0,
+      gpuW: 0,
+      gpuSec: 0,
+      memW: 0,
+      powerSec: 0,
+      powerWSum: 0,
+      powerWh: 0,
+      mAh: 0,
+      up: 0,
+      down: 0,
+    });
+    e.sec += dt;
+    e.weightSec += dt;
+    if (Number.isFinite(a.cpu)) e.cpuW += a.cpu * dt;
+    if (Number.isFinite(a.mem)) e.memW += a.mem * dt;
+    if (Number.isFinite(a.gpu)) {
+      e.gpuW += a.gpu * dt;
+      e.gpuSec += dt;
+    }
+    if (Number.isFinite(a.powerW)) {
+      e.powerSec += dt;
+      e.powerWSum += a.powerW * dt;
+      e.powerWh += (a.powerW * dt) / 3600;
+    }
+    if (Number.isFinite(a.mAh)) e.mAh += a.mAh;
+    if (Number.isFinite(a.up)) { e.up += Math.max(0, a.up); t.appTraffic = true; }
+    if (Number.isFinite(a.down)) { e.down += Math.max(0, a.down); t.appTraffic = true; }
+  }
+}
+
+function ingestMetricsRaw() {
+  const now = new Date();
+  const key = dateKey(now);
+  const file = path.join(METRICS_RAW_DIR, `${key}.jsonl`);
+  if (key !== metricTodayKey || file !== metricRawPath) {
+    metricTodayKey = key;
+    metricRawPath = file;
+    metricRawOffset = 0;
+    metricDayCache.set(key, emptyMetricsDay(key));
+  }
+  let stat;
+  try {
+    stat = fs.statSync(file);
+  } catch {
+    return;
+  }
+  if (stat.size < metricRawOffset) {
+    metricRawOffset = 0;
+    metricDayCache.set(key, emptyMetricsDay(key));
+  }
+  if (stat.size <= metricRawOffset) return;
+
+  const fd = fs.openSync(file, 'r');
+  const length = stat.size - metricRawOffset;
+  const buf = Buffer.alloc(length);
+  fs.readSync(fd, buf, 0, length, metricRawOffset);
+  fs.closeSync(fd);
+
+  const lastNl = buf.lastIndexOf(0x0a);
+  if (lastNl < 0) return;
+  metricRawOffset += lastNl + 1;
+  const text = buf.subarray(0, lastNl + 1).toString('utf8').replace(/^\uFEFF/, '');
+  const day = loadMetricsDay(key);
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      applyMetricsSample(day, JSON.parse(line));
+    } catch {
+      /* skip half-written line */
+    }
+  }
+}
+
+function flushMetricsDay(key = metricTodayKey) {
+  if (!key || !metricDayCache.has(key)) return;
+  fs.writeFileSync(path.join(METRICS_DAY_DIR, `${key}.json`), JSON.stringify(metricDayCache.get(key)), 'utf8');
+}
+
+function pruneMetricsRaw() {
+  try {
+    const cutoff = dateKey(addDays(new Date(), -30));
+    for (const name of fs.readdirSync(METRICS_RAW_DIR)) {
+      const m = /^(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(name);
+      if (m && m[1] < cutoff) fs.unlinkSync(path.join(METRICS_RAW_DIR, name));
+    }
+  } catch {
+    /* pruning is best-effort */
+  }
+}
+
+function isMetricsExcluded(proc) {
+  const p = lower(proc);
+  if (!p) return true;
+  if (['screenledger', 'electron', 'powershell', 'pwsh', 'conhost'].includes(p)) return true;
+  return isExcluded(p);
+}
+
+function sumMetricsRange(fromKey, toKey) {
+  const acc = {
+    weightSec: 0,
+    cpuW: 0,
+    gpuW: 0,
+    gpuSec: 0,
+    memW: 0,
+    powerSec: 0,
+    powerWSum: 0,
+    powerWh: 0,
+    mAh: 0,
+    up: 0,
+    down: 0,
+    appTraffic: false,
+  };
+  const apps = {};
+  let daysWithMetrics = 0;
+  let coverageSec = 0;
+  for (let d = parseKey(fromKey); dateKey(d) <= toKey; d = addDays(d, 1)) {
+    const key = dateKey(d);
+    const day = loadMetricsDay(key);
+    if (!day || !day.samples) continue;
+    daysWithMetrics += 1;
+    coverageSec += day.coverageSec || 0;
+    const t = day.total || {};
+    for (const k of Object.keys(acc)) {
+      if (k === 'appTraffic') {
+        if (t.appTraffic) acc.appTraffic = true;
+      } else if (Number.isFinite(t[k])) {
+        acc[k] += t[k];
+      }
+    }
+    for (const [name, a] of Object.entries(day.apps || {})) {
+      if (isMetricsExcluded(a.p || name)) continue;
+      const e = (apps[name] ||= {
+        p: a.p || name,
+        sec: 0,
+        weightSec: 0,
+        cpuW: 0,
+        gpuW: 0,
+        gpuSec: 0,
+        memW: 0,
+        powerSec: 0,
+        powerWSum: 0,
+        powerWh: 0,
+        mAh: 0,
+        up: 0,
+        down: 0,
+      });
+      for (const k of Object.keys(e)) {
+        if (k === 'p') continue;
+        if (Number.isFinite(a[k])) e[k] += a[k];
+      }
+    }
+  }
+
+  const totalAvg = {
+    cpu: acc.weightSec ? acc.cpuW / acc.weightSec : null,
+    gpu: acc.gpuSec ? acc.gpuW / acc.gpuSec : null,
+    mem: acc.weightSec ? acc.memW / acc.weightSec : null,
+    powerW: acc.powerSec ? acc.powerWSum / acc.powerSec : null,
+    mAh: acc.powerSec ? acc.mAh : null,
+    powerWh: acc.powerSec ? acc.powerWh : null,
+    up: acc.up,
+    down: acc.down,
+    appTraffic: acc.appTraffic,
+  };
+
+  const appOut = {};
+  for (const [name, a] of Object.entries(apps)) {
+    appOut[name] = {
+      p: a.p || name,
+      sec: a.sec,
+      cpu: a.weightSec ? a.cpuW / a.weightSec : null,
+      gpu: a.gpuSec ? a.gpuW / a.gpuSec : null,
+      mem: a.weightSec ? a.memW / a.weightSec : null,
+      powerW: a.powerSec ? a.powerWSum / a.powerSec : null,
+      mAh: a.powerSec ? a.mAh : null,
+      up: a.up,
+      down: a.down,
+    };
+  }
+
+  return {
+    hasData: acc.weightSec > 0,
+    daysWithMetrics,
+    coverageSec,
+    total: totalAvg,
+    apps: appOut,
+  };
+}
+
+function metricDeltaPct(cur, prev) {
+  if (!Number.isFinite(cur) || !Number.isFinite(prev) || prev === 0) return null;
+  return ((cur - prev) / prev) * 100;
+}
+
 /* ------------------------------------------------------------------ 汇总 */
 
 const fmt = (sec) => {
@@ -410,8 +716,27 @@ function pct(current, previous) {
 // 涨跌统一成「↑ 12.3% / ↓ 8.0% / —」，通知和横幅用同一套说法
 const trendText = (p) => {
   if (p === null || p === undefined || !Number.isFinite(p)) return L('trend.none');
+  if (Math.abs(p) > 999.9) return L(p >= 0 ? 'trend.up' : 'trend.down', { pct: '>999' });
   return L(p >= 0 ? 'trend.up' : 'trend.down', { pct: Math.abs(p).toFixed(1) });
 };
+
+let cachedFirstDataDay;
+function firstDataDay() {
+  if (cachedFirstDataDay !== undefined) return cachedFirstDataDay;
+  let earliest = null;
+  for (const dir of [DAY_DIR, METRICS_DAY_DIR]) {
+    try {
+      for (const name of fs.readdirSync(dir)) {
+        const m = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(name);
+        if (m && (!earliest || m[1] < earliest)) earliest = m[1];
+      }
+    } catch {
+      /* directory is created at startup; ignore read errors */
+    }
+  }
+  if (earliest) cachedFirstDataDay = earliest;
+  return earliest;
+}
 
 function sumRange(fromKey, toKey, cutoffHour = 24) {
   const apps = {};
@@ -448,18 +773,21 @@ function sumRange(fromKey, toKey, cutoffHour = 24) {
     fg += dayFg;
     act += dayAct;
     uptime += day.uptime;
-    days.push({ date: key, fg: dayFg, act: dayAct });
+    const recorded = day.uptime > 0 || Object.keys(day.apps || {}).length > 0;
+    days.push({ date: key, fg: dayFg, act: dayAct, recorded });
   }
   return { fg, act, uptime, apps, days, hours };
 }
 
-function appRows(current, previous) {
+function appRows(current, previous, curMetrics = null, prevMetrics = null) {
   return Object.values(current.apps)
     .sort((a, b) => b.fg - a.fg)
     .slice(0, 12)
     .map((a) => {
       const prev = previous?.apps[a.p]?.fg ?? 0;
       const prevAct = previous?.apps[a.p]?.act ?? 0;
+      const m = curMetrics?.apps?.[lower(a.p)] || null;
+      const pm = prevMetrics?.apps?.[lower(a.p)] || null;
       return {
         p: a.p,
         exe: a.exe || null,
@@ -467,34 +795,174 @@ function appRows(current, previous) {
         act: a.act,
         share: current.fg ? (a.fg / current.fg) * 100 : 0,
         actShare: current.act ? (a.act / current.act) * 100 : 0,
-        deltaSec: previous ? a.fg - prev : null,
-        deltaPct: previous ? pct(a.fg, prev) : null,
-        actDeltaPct: previous ? pct(a.act, prevAct) : null,
+        deltaSec: previous && previous.fg ? a.fg - prev : null,
+        deltaPct: previous && previous.fg ? pct(a.fg, prev) : null,
+        actDeltaPct: previous && previous.act ? pct(a.act, prevAct) : null,
+        cpu: m ? m.cpu : null,
+        gpu: m ? m.gpu : null,
+        mem: m ? m.mem : null,
+        powerW: m ? m.powerW : null,
+        mAh: m ? m.mAh : null,
+        up: m ? m.up : null,
+        down: m ? m.down : null,
+        cpuDeltaPct: m && pm ? metricDeltaPct(m.cpu, pm.cpu) : null,
+        gpuDeltaPct: m && pm ? metricDeltaPct(m.gpu, pm.gpu) : null,
+        memDeltaPct: m && pm ? metricDeltaPct(m.mem, pm.mem) : null,
+        upDeltaPct: m && pm ? metricDeltaPct(m.up, pm.up) : null,
+        downDeltaPct: m && pm ? metricDeltaPct(m.down, pm.down) : null,
       };
     });
+}
+
+const BROWSER_PROCS = new Set([
+  'chrome', 'msedge', 'firefox', 'opera', 'brave', 'vivaldi', 'arc', 'chromium',
+  '360se', '360chrome', 'qqbrowser', 'sogouexplorer', 'waterfox', 'librewolf', 'seamonkey',
+]);
+const isBrowserProc = (proc) => BROWSER_PROCS.has(lower(proc));
+
+function browserSummary(current, previous) {
+  let fg = 0;
+  let act = 0;
+  let prevFg = 0;
+  let prevAct = 0;
+  for (const [name, a] of Object.entries(current.apps || {})) {
+    if (!isBrowserProc(name)) continue;
+    fg += a.fg || 0;
+    act += a.act || 0;
+  }
+  for (const [name, a] of Object.entries(previous?.apps || {})) {
+    if (!isBrowserProc(name)) continue;
+    prevFg += a.fg || 0;
+    prevAct += a.act || 0;
+  }
+  return {
+    fg,
+    act,
+    share: current.fg ? (fg / current.fg) * 100 : 0,
+    deltaPct: previous && previous.fg ? pct(fg, prevFg) : null,
+    actDeltaPct: previous && previous.act ? pct(act, prevAct) : null,
+  };
+}
+
+function trafficSummary(curMetrics, prevMetrics, scope = config.trafficScope) {
+  const useApp = scope === 'app';
+  const from = curMetrics?.total || {};
+  const prev = prevMetrics?.total || {};
+  // Whole-machine totals are always available; per-app totals are summed from app rows.
+  let up = useApp ? 0 : (Number.isFinite(from.up) ? from.up : 0);
+  let down = useApp ? 0 : (Number.isFinite(from.down) ? from.down : 0);
+  let prevUp = useApp ? 0 : (Number.isFinite(prev.up) ? prev.up : 0);
+  let prevDown = useApp ? 0 : (Number.isFinite(prev.down) ? prev.down : 0);
+  if (useApp) {
+    for (const a of Object.values(curMetrics?.apps || {})) {
+      up += a.up || 0;
+      down += a.down || 0;
+    }
+    for (const a of Object.values(prevMetrics?.apps || {})) {
+      prevUp += a.up || 0;
+      prevDown += a.down || 0;
+    }
+  }
+  const available = useApp ? Boolean(from.appTraffic) : curMetrics?.hasData !== false;
+  return {
+    scope: useApp ? 'app' : 'system',
+    available,
+    up,
+    down,
+    prevUp,
+    prevDown,
+    deltaUpPct: metricDeltaPct(up, prevUp),
+    deltaDownPct: metricDeltaPct(down, prevDown),
+    deltaTotalPct: metricDeltaPct(up + down, prevUp + prevDown),
+  };
+}
+
+function buildRangeReport(opts) {
+  const {
+    kind,
+    offset = 0,
+    id = '',
+    isCurrent = false,
+    fromKey,
+    toKey,
+    prevFromKey,
+    prevToKey,
+    cutoff = 24,
+    compare = null,
+  } = opts;
+  const today = dateKey(new Date());
+  const cur = sumRange(fromKey, toKey, cutoff);
+  const prev = sumRange(prevFromKey, prevToKey, cutoff);
+  const curM = sumMetricsRange(fromKey, toKey);
+  const prevM = sumMetricsRange(prevFromKey, prevToKey);
+  const recordedDays = cur.days.filter((d) => d.recorded).length;
+  const prevRecordedDays = prev.days.filter((d) => d.recorded).length;
+  const activeDays = cur.days.filter((d) => d.fg > 0).length;
+  // Only flag gaps inside the period we have actually been tracking; a month or year
+  // from before the app was installed should not look like the PC was off for months.
+  const firstDay = firstDataDay();
+  const missingDays = cur.days
+    .filter((d) => !d.recorded && d.date < today && (!firstDay || d.date >= firstDay))
+    .map((d) => d.date);
+  const avgFg = recordedDays ? cur.fg / recordedDays : 0;
+  const avgAct = recordedDays ? cur.act / recordedDays : 0;
+  const prevAvgFg = prevRecordedDays ? prev.fg / prevRecordedDays : 0;
+  const prevAvgAct = prevRecordedDays ? prev.act / prevRecordedDays : 0;
+  return {
+    kind,
+    offset,
+    id,
+    isCurrent,
+    from: fromKey,
+    to: toKey,
+    fg: cur.fg,
+    act: cur.act,
+    uptime: cur.uptime,
+    hours: cur.hours,
+    days: cur.days,
+    totalDays: cur.days.length,
+    recordedDays,
+    activeDays,
+    missingDays,
+    avgFg,
+    avgAct,
+    prevAvgFg,
+    prevAvgAct,
+    deltaFgPct: pct(cur.fg, prev.fg),
+    deltaActPct: pct(cur.act, prev.act),
+    deltaAvgFgPct: recordedDays && prevRecordedDays ? pct(avgFg, prevAvgFg) : null,
+    deltaAvgActPct: recordedDays && prevRecordedDays ? pct(avgAct, prevAvgAct) : null,
+    deltaFgSec: prev.fg ? cur.fg - prev.fg : null,
+    apps: appRows(cur, prev, curM, prevM),
+    browser: browserSummary(cur, prev),
+    traffic: trafficSummary(curM, prevM),
+    metrics: curM,
+    prevMetrics: prevM,
+    compare,
+  };
 }
 
 function dayReport(key) {
   const now = new Date();
   const isToday = key === dateKey(now);
   const cutoff = isToday ? now.getHours() + 1 : 24;
-  const today = sumRange(key, key, cutoff);
   const prevKey = dateKey(addDays(parseKey(key), -1));
-  const prev = sumRange(prevKey, prevKey, cutoff);
-  const hours = today.hours;
+  const report = buildRangeReport({
+    kind: 'day',
+    id: key,
+    isCurrent: isToday,
+    fromKey: key,
+    toKey: key,
+    prevFromKey: prevKey,
+    prevToKey: prevKey,
+    cutoff,
+    compare: isToday ? { kind: 'yesterday' } : { kind: 'date', date: prevKey },
+  });
   return {
+    ...report,
     date: key,
     isToday,
-    fg: today.fg,
-    act: today.act,
-    uptime: today.uptime,
-    deltaFgPct: pct(today.fg, prev.fg),
-    deltaActPct: pct(today.act, prev.act),
-    deltaFgSec: prev.fg ? today.fg - prev.fg : null,
-    hours,
-    apps: appRows(today, prev),
-    // 对比说明交给界面按当前语言拼，主进程只给事实，避免切语言后残留旧文案
-    compare: isToday ? { kind: 'yesterday' } : { kind: 'date', date: prevKey },
+    hours: report.hours,
   };
 }
 
@@ -506,25 +974,85 @@ function weekReport(offset = 0) {
   const isCurrent = offset === 0;
   const prevMonday = addDays(monday, -7);
   const cutoff = isCurrent ? now.getHours() + 1 : 24;
-
-  const cur = sumRange(dateKey(monday), dateKey(sunday), cutoff);
-  const prev = sumRange(dateKey(prevMonday), dateKey(addDays(prevMonday, 6)), cutoff);
-
-  return {
+  return buildRangeReport({
+    kind: 'week',
     offset,
+    id: isoWeek(monday),
     isCurrent,
-    from: dateKey(monday),
-    to: dateKey(sunday),
-    fg: cur.fg,
-    act: cur.act,
-    uptime: cur.uptime,
-    days: cur.days,
-    deltaFgPct: pct(cur.fg, prev.fg),
-    deltaActPct: pct(cur.act, prev.act),
-    deltaFgSec: prev.fg ? cur.fg - prev.fg : null,
-    apps: appRows(cur, prev),
-    compare: { kind: 'lastWeek' },
-  };
+    fromKey: dateKey(monday),
+    toKey: dateKey(sunday),
+    prevFromKey: dateKey(prevMonday),
+    prevToKey: dateKey(addDays(prevMonday, 6)),
+    cutoff,
+    compare: { kind: isCurrent ? 'lastWeek' : 'prevPeriod', period: 'week' },
+  });
+}
+
+function monthReport(offset = -1) {
+  const now = new Date();
+  const n = Math.min(-1, Number(offset) || -1);
+  const start = startOfMonth(new Date(now.getFullYear(), now.getMonth() + n, 1));
+  const prevStart = startOfMonth(new Date(start.getFullYear(), start.getMonth() - 1, 1));
+  const prevEnd = endOfMonth(prevStart);
+  return buildRangeReport({
+    kind: 'month',
+    offset: n,
+    id: ymKey(start),
+    isCurrent: false,
+    fromKey: dateKey(start),
+    toKey: dateKey(endOfMonth(start)),
+    prevFromKey: dateKey(prevStart),
+    prevToKey: dateKey(prevEnd),
+    cutoff: 24,
+    compare: { kind: 'prevPeriod', period: 'month' },
+  });
+}
+
+function quarterReport(offset = -1) {
+  const now = new Date();
+  const n = Math.min(-1, Number(offset) || -1);
+  const currQStart = startOfQuarter(now);
+  const start = startOfQuarter(new Date(currQStart.getFullYear(), currQStart.getMonth() + n * 3, 1));
+  const prevStart = startOfQuarter(new Date(start.getFullYear(), start.getMonth() - 3, 1));
+  const startEnd = new Date(start.getFullYear(), start.getMonth() + 3, 0);
+  const prevEnd = new Date(prevStart.getFullYear(), prevStart.getMonth() + 3, 0);
+  return buildRangeReport({
+    kind: 'quarter',
+    offset: n,
+    id: qKey(start),
+    isCurrent: false,
+    fromKey: dateKey(start),
+    toKey: dateKey(startEnd),
+    prevFromKey: dateKey(prevStart),
+    prevToKey: dateKey(prevEnd),
+    cutoff: 24,
+    compare: { kind: 'prevPeriod', period: 'quarter' },
+  });
+}
+
+function yearReport(offset = -1) {
+  const now = new Date();
+  const n = Math.min(-1, Number(offset) || -1);
+  const year = now.getFullYear() + n;
+  return buildRangeReport({
+    kind: 'year',
+    offset: n,
+    id: String(year),
+    isCurrent: false,
+    fromKey: `${year}-01-01`,
+    toKey: `${year}-12-31`,
+    prevFromKey: `${year - 1}-01-01`,
+    prevToKey: `${year - 1}-12-31`,
+    cutoff: 24,
+    compare: { kind: 'prevPeriod', period: 'year' },
+  });
+}
+
+function periodReport(kind, offset) {
+  if (kind === 'week') return weekReport(offset || 0);
+  if (kind === 'month') return monthReport(offset);
+  if (kind === 'quarter') return quarterReport(offset);
+  return yearReport(offset);
 }
 
 function historyWeeks(count = 8) {
@@ -569,31 +1097,289 @@ const isoWeek = (d) => {
   return `${t.getUTCFullYear()}-W${pad(Math.ceil(((t - yearStart) / 86400000 + 1) / 7))}`;
 };
 
-function checkWeeklyReport(force = false) {
-  const now = new Date();
-  if (!force && now.getDay() !== 1) return; // 只在周一触发
-  const lastMonday = addDays(startOfWeek(now), -7);
-  const weekId = isoWeek(lastMonday);
-  if (config.lastWeeklyReport === weekId) return;
+function reportKeyFor(kind) {
+  if (kind === 'week') return 'lastWeeklyReport';
+  if (kind === 'month') return 'lastMonthlyReport';
+  if (kind === 'quarter') return 'lastQuarterReport';
+  return 'lastYearReport';
+}
 
-  const report = weekReport(-1);
-  if (report.fg <= 0) return;
+function lastCompletedPeriod(kind, now = new Date()) {
+  if (kind === 'week') {
+    const monday = addDays(startOfWeek(now), -7);
+    return { id: isoWeek(monday), offset: -1 };
+  }
+  if (kind === 'month') {
+    const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return { id: ymKey(d), offset: -1 };
+  }
+  if (kind === 'quarter') {
+    const d = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3 - 3, 1);
+    return { id: qKey(d), offset: -1 };
+  }
+  return { id: String(now.getFullYear() - 1), offset: -1 };
+}
 
-  fs.writeFileSync(path.join(REPORT_DIR, `${weekId}.json`), JSON.stringify(report), 'utf8');
-  config.lastWeeklyReport = weekId;
-  saveConfig();
+function olderMissedCount(kind, lastId, targetId) {
+  if (!lastId || lastId === targetId) return 0;
+  try {
+    if (kind === 'month') {
+      const toIndex = (s) => {
+        const [y, m] = s.split('-').map(Number);
+        return y * 12 + (m - 1);
+      };
+      return Math.max(0, toIndex(targetId) - toIndex(lastId) - 1);
+    }
+    if (kind === 'quarter') {
+      const toIndex = (s) => {
+        const [ys, qs] = s.split('-Q');
+        return Number(ys) * 4 + (Number(qs) - 1);
+      };
+      return Math.max(0, toIndex(targetId) - toIndex(lastId) - 1);
+    }
+    if (kind === 'year') return Math.max(0, Number(targetId) - Number(lastId) - 1);
+    if (kind === 'week') {
+      // Walk back from the latest completed week until we meet the previous marker.
+      const targetMonday = addDays(startOfWeek(new Date()), -7);
+      let n = 0;
+      let d = addDays(targetMonday, -7);
+      for (let i = 0; i < 520; i += 1, d = addDays(d, -7)) {
+        if (isoWeek(d) === lastId) return n;
+        n += 1;
+      }
+      return 0;
+    }
+  } catch {
+    return 0;
+  }
+  return 0;
+}
 
-  // 周报只说两件事：先「活跃输入」，再「前台（含挂机）」，各自带上比上周的百分比。
-  // 时间长短自己会看，重点是涨跌。
-  const body = [
-    L('notify.weeklyActive', { act: fmt(report.act), trend: trendText(report.deltaActPct) }),
-    L('notify.weeklyForeground', { fg: fmt(report.fg), trend: trendText(report.deltaFgPct) }),
-  ].join('\n');
+function fmtBytes(bytes) {
+  const n = Math.max(0, Number(bytes) || 0);
+  if (n < 1024) return `${Math.round(n)} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let v = n / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  return `${v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)} ${units[i]}`;
+}
 
-  toast(L('notify.weeklyTitle'), body, 'week');
+function dateText(key) {
+  const [, m, d] = key.split('-').map(Number);
+  return uiLang() === 'en' ? `${m}/${d}` : `${m}月${d}日`;
+}
+
+function missingDaysText(keys) {
+  if (!keys || !keys.length) return '';
+  const sorted = [...keys].sort();
+  const ranges = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i <= sorted.length; i += 1) {
+    const k = sorted[i];
+    const contiguous = k && parseKey(k) - parseKey(prev) === 86400000;
+    if (contiguous) {
+      prev = k;
+      continue;
+    }
+    ranges.push(start === prev ? dateText(start) : `${dateText(start)} – ${dateText(prev)}`);
+    start = k;
+    prev = k;
+  }
+  return ranges.join(uiLang() === 'en' ? ', ' : '、');
+}
+
+function reportNotifyTitle(kind, report) {
+  if (kind === 'week') return L('notify.weeklyTitle');
+  if (kind === 'month') {
+    const [y, m] = report.id.split('-');
+    return L('notify.monthlyTitle', { year: y, month: Number(m) });
+  }
+  if (kind === 'quarter') {
+    const [y, q] = report.id.split('-Q');
+    return L('notify.quarterlyTitle', { q: Number(q), year: y });
+  }
+  return L('notify.yearlyTitle', { year: report.id });
+}
+
+function reportTrend(report) {
+  // Percentages are based on effective recorded-day averages; total duration is still shown too.
+  return {
+    fg: report.deltaAvgFgPct,
+    act: report.deltaAvgActPct,
+  };
+}
+
+function isLateReport(kind, now = new Date()) {
+  if (kind === 'week') return now.getDay() !== 1;
+  if (kind === 'month') return now.getDate() !== 1;
+  if (kind === 'quarter') return !(now.getDate() === 1 && now.getMonth() % 3 === 0);
+  return !(now.getDate() === 1 && now.getMonth() === 0);
+}
+
+function reportNotifyBody(report, kind, opts = {}) {
+  const tr = reportTrend(report);
+  const lines = [];
+  lines.push(L('notify.rangeLine', { from: dateText(report.from), to: dateText(report.to) }));
+  if (opts.catchup) lines.push(L('notify.catchupNote'));
+  lines.push(
+    L('notify.summaryLine', {
+      fg: fmt(report.fg),
+      avg: fmt(report.avgFg),
+      trend: trendText(tr.fg),
+    }),
+  );
+  if (report.browser && (report.browser.fg > 0 || report.browser.deltaPct !== null)) {
+    lines.push(
+      L('notify.browserLine', {
+        dur: fmt(report.browser.fg),
+        trend: trendText(report.browser.deltaPct),
+      }),
+    );
+  }
+  if (config.notifyTraffic !== false && report.traffic && report.traffic.available) {
+    lines.push(
+      L('notify.trafficLine', {
+        up: fmtBytes(report.traffic.up),
+        down: fmtBytes(report.traffic.down),
+        upTrend: trendText(report.traffic.deltaUpPct),
+        downTrend: trendText(report.traffic.deltaDownPct),
+      }),
+    );
+  }
+  if (opts.mergedQuarter) {
+    const q = opts.mergedQuarter;
+    lines.push(
+      L('notify.quarterBrief', {
+        fg: fmt(q.fg),
+        trend: trendText(q.deltaAvgFgPct),
+      }),
+    );
+  }
+  if (report.missingDays && report.missingDays.length) {
+    lines.push(L('notify.missingLine', { dates: missingDaysText(report.missingDays), n: report.missingDays.length }));
+  }
+  if (opts.olderCount > 0) {
+    lines.push(L('notify.catchupLine', { n: opts.olderCount }));
+  }
+  if (config.notifyTraffic !== false && !config.trafficScopeHintDismissed) {
+    lines.push(L('notify.trafficHint'));
+  }
+  return lines.join('\n');
+}
+
+function saveReport(kind, id, report) {
+  try {
+    fs.writeFileSync(path.join(REPORT_DIR, `${id}.json`), JSON.stringify({ kind, ...report }), 'utf8');
+  } catch {
+    /* best-effort archive */
+  }
+}
+
+function hasReportData(report) {
+  return (report.recordedDays || 0) > 0 || (report.metrics && report.metrics.hasData);
+}
+
+function sendPeriodReport(kind, report, opts = {}) {
+  const title = reportNotifyTitle(kind, report);
+  const body = reportNotifyBody(report, kind, opts);
+  toast(title, body, `report:${kind}`);
   if (mainWindow) {
-    mainWindow.webContents.send('weekly-report', report);
+    mainWindow.webContents.send('period-report', { kind, report, ...opts });
     mainWindow.show();
+  }
+}
+
+function checkReports(forceWeekly = false) {
+  const now = new Date();
+  const pending = {};
+  const kinds = ['week', 'month', 'quarter', 'year'];
+  for (const kind of kinds) {
+    const cfgKey = reportKeyFor(kind);
+    const target = lastCompletedPeriod(kind, now);
+    const last = config[cfgKey];
+    const isDue = kind === 'week' && forceWeekly ? true : last !== target.id;
+    pending[kind] = {
+      kind,
+      cfgKey,
+      target,
+      due: isDue,
+      olderCount: olderMissedCount(kind, last, target.id),
+      enabled:
+        kind === 'week'
+          ? config.notifyWeekly !== false
+          : kind === 'month'
+            ? config.notifyMonthly !== false
+            : kind === 'quarter'
+              ? config.notifyQuarterly !== false
+              : config.notifyYearly !== false,
+    };
+  }
+
+  // Disabled report types still advance their marker so turning them back on later
+  // does not replay a backlog.
+  if (pending.quarter.due && !pending.quarter.enabled) {
+    config.lastQuarterReport = pending.quarter.target.id;
+    saveConfig();
+    delete pending.quarter;
+  }
+
+  // Jan 1 can produce both Q4 and the annual report. Merge them into one concise notice.
+  const qDue = Boolean(pending.quarter && pending.quarter.due && pending.quarter.enabled);
+  const yDue = Boolean(pending.year && pending.year.due && pending.year.enabled);
+  const isQ4 = qDue && /-Q4$/.test(pending.quarter.target.id);
+  if (qDue && yDue && isQ4 && pending.quarter.target.id.slice(0, 4) === pending.year.target.id) {
+    const yearRep = yearReport(-1);
+    const qRep = quarterReport(-1);
+    const canSend = hasReportData(yearRep) || hasReportData(qRep);
+    saveReport('year', pending.year.target.id, yearRep);
+    saveReport('quarter', pending.quarter.target.id, qRep);
+    config.lastYearReport = pending.year.target.id;
+    config.lastQuarterReport = pending.quarter.target.id;
+    saveConfig();
+    if (canSend) {
+      sendPeriodReport('year', yearRep, {
+        mergedQuarter: qRep,
+        olderCount: pending.year.olderCount + pending.quarter.olderCount,
+        catchup: isLateReport('year', now) || isLateReport('quarter', now),
+      });
+    }
+    delete pending.quarter;
+    delete pending.year;
+  } else if (pending.quarter && pending.quarter.due && pending.quarter.enabled) {
+    const qRep = quarterReport(-1);
+    const canSend = hasReportData(qRep);
+    saveReport('quarter', pending.quarter.target.id, qRep);
+    config.lastQuarterReport = pending.quarter.target.id;
+    saveConfig();
+    if (canSend) {
+      sendPeriodReport('quarter', qRep, {
+        olderCount: pending.quarter.olderCount,
+        catchup: isLateReport('quarter', now),
+      });
+    }
+    delete pending.quarter;
+  }
+
+  for (const kind of ['week', 'month', 'year']) {
+    const p = pending[kind];
+    if (!p) continue;
+    if (p.due && p.enabled) {
+      const rep = periodReport(kind, -1);
+      const canSend = hasReportData(rep);
+      saveReport(kind, p.target.id, rep);
+      config[p.cfgKey] = p.target.id;
+      saveConfig();
+      if (canSend) sendPeriodReport(kind, rep, { olderCount: p.olderCount, catchup: isLateReport(kind, now) });
+    } else if (p.due && !p.enabled) {
+      // Keep the marker moving even when notifications for this type are disabled.
+      config[p.cfgKey] = p.target.id;
+      saveConfig();
+    }
   }
 }
 
@@ -618,6 +1404,33 @@ function startSidecar() {
   );
   sidecar.on('exit', () => {
     if (!quitting) setTimeout(startSidecar, 5000);
+  });
+}
+
+function startMetricsSidecar() {
+  const script = path.join(__dirname, 'sidecar', 'metrics.ps1');
+  // Windows PowerShell 5.1 has System.Diagnostics.PerformanceCounter on every Windows 10/11 install.
+  const shellExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  if (!fs.existsSync(shellExe)) return;
+  metricsSidecar = spawn(
+    shellExe,
+    [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-WindowStyle',
+      'Hidden',
+      '-File',
+      script,
+      '-OutDir',
+      METRICS_RAW_DIR,
+      '-IntervalSeconds',
+      String(METRICS_SAMPLE_SECONDS),
+    ],
+    { windowsHide: true, stdio: 'ignore', detached: false },
+  );
+  metricsSidecar.on('exit', () => {
+    if (!quitting) setTimeout(startMetricsSidecar, 5000);
   });
 }
 
@@ -962,12 +1775,17 @@ function iconsFor(list) {
 
 ipcMain.handle('day', (_e, key) => dayReport(key || dateKey(new Date())));
 ipcMain.handle('week', (_e, offset) => weekReport(offset || 0));
+ipcMain.handle(
+  'period',
+  (_e, kind, offset) => periodReport(String(kind || 'month'), offset === undefined ? -1 : Number(offset)),
+);
 ipcMain.handle('history', (_e, count) => historyWeeks(count || 8));
 ipcMain.handle('app-detail', (_e, proc, days) => appDetail(proc, days || 14));
 ipcMain.handle('settings', () => ({
   idleThreshold: config.idleThreshold,
   dataDir: DATA_DIR,
   sampleSeconds: SAMPLE_SECONDS,
+  metricsSeconds: METRICS_SAMPLE_SECONDS,
   autostart: config.autostart !== false,
   lang: uiLang(),
   langPref: config.lang || 'auto',
@@ -978,7 +1796,46 @@ ipcMain.handle('settings', () => ({
   updateSource: config.updateSource || 'auto',
   updateChannel: updater.resolveSource(config.updateSource, uiLang()),
   scope: scopeInfo(),
+  notifyWeekly: config.notifyWeekly !== false,
+  notifyMonthly: config.notifyMonthly !== false,
+  notifyQuarterly: config.notifyQuarterly !== false,
+  notifyYearly: config.notifyYearly !== false,
+  notifyTraffic: config.notifyTraffic !== false,
+  trafficScope: config.trafficScope === 'app' ? 'app' : 'system',
+  trafficScopeHintDismissed: !!config.trafficScopeHintDismissed,
 }));
+
+ipcMain.handle('set-notify-settings', (_e, patch) => {
+  for (const k of ['notifyWeekly', 'notifyMonthly', 'notifyQuarterly', 'notifyYearly', 'notifyTraffic']) {
+    if (patch && typeof patch[k] === 'boolean') config[k] = patch[k];
+  }
+  saveConfig();
+  return {
+    notifyWeekly: config.notifyWeekly !== false,
+    notifyMonthly: config.notifyMonthly !== false,
+    notifyQuarterly: config.notifyQuarterly !== false,
+    notifyYearly: config.notifyYearly !== false,
+    notifyTraffic: config.notifyTraffic !== false,
+  };
+});
+
+ipcMain.handle('set-traffic-scope', (_e, scope) => {
+  const next = scope === 'app' ? 'app' : 'system';
+  config.trafficScope = next;
+  // Any explicit scope change counts as the user having seen/decided the hint.
+  config.trafficScopeHintDismissed = true;
+  saveConfig();
+  return {
+    trafficScope: config.trafficScope,
+    trafficScopeHintDismissed: !!config.trafficScopeHintDismissed,
+  };
+});
+
+ipcMain.handle('dismiss-traffic-hint', () => {
+  config.trafficScopeHintDismissed = true;
+  saveConfig();
+  return { trafficScope: config.trafficScope === 'app' ? 'app' : 'system', trafficScopeHintDismissed: true };
+});
 
 // 统计范围：两个总开关 + 手动排除名单，改完立刻回给界面重算
 ipcMain.handle('set-scope', (_e, patch) => {
@@ -1104,6 +1961,7 @@ ipcMain.handle('about', () => ({
 }));
 ipcMain.handle('refresh', () => {
   ingestRaw();
+  ingestMetricsRaw();
   return dayReport(dateKey(new Date()));
 });
 
@@ -1128,11 +1986,14 @@ if (!SHOT_MODE) {
 app.whenReady().then(() => {
   if (!hasSingleLock) return;
   ingestRaw();
+  ingestMetricsRaw();
+  pruneMetricsRaw();
   syncAutostart();
   ensureToastIdentity();
   createWindow();
   createTray();
   startSidecar();
+  startMetricsSidecar();
 
   // 便于自动化截图检查（--screenshot 输出 shot.png 后退出）
   if (process.argv.includes('--screenshot')) {
@@ -1152,10 +2013,18 @@ app.whenReady().then(() => {
           // --shot-week=-1 可以截「上周」这种完整一周（默认本周可能才过了半天）
           const weekArg = process.argv.find((a) => a.startsWith('--shot-week='));
           const weekOff = weekArg ? Number(weekArg.split('=')[1]) || 0 : 0;
-          await mainWindow.webContents.executeJavaScript(
-            `switchView('${view}', ${weekOff}); refresh();`,
-          );
-          await new Promise((r) => setTimeout(r, 3000));
+          const kindArg = process.argv.find((a) => a.startsWith('--shot-kind='));
+          const shotKind = kindArg && ['week', 'month', 'quarter', 'year'].includes(kindArg.split('=')[1]) ? kindArg.split('=')[1] : '';
+          if (view === 'reports' && shotKind) {
+            await mainWindow.webContents.executeJavaScript(
+              `state.reportKind='${shotKind}'; state.reportOffset=-1; switchView('reports', -1); refresh();`,
+            );
+          } else {
+            await mainWindow.webContents.executeJavaScript(
+              `switchView('${view}', ${weekOff}); refresh();`,
+            );
+          }
+                    await new Promise((r) => setTimeout(r, 3000));
         }
         // 只为截图演示更新弹窗，不联网
         if (process.argv.includes('--shot-lang-switch')) {
@@ -1201,6 +2070,14 @@ app.whenReady().then(() => {
           mainWindow.webContents.send('weekly-report', weekReport(-1));
           await new Promise((r) => setTimeout(r, 800));
         }
+        const scrollArg = process.argv.find((a) => a.startsWith('--shot-scroll='));
+        if (scrollArg) {
+          const y = Number(scrollArg.split('=')[1]) || 0;
+          await mainWindow.webContents.executeJavaScript(
+            `(()=>{const d=document.querySelector('#setDlg:not(.hidden) .modal-card'); if(d){d.scrollTop=${y};} else {window.scrollTo(0,${y});}})()`,
+          );
+          await new Promise((r) => setTimeout(r, 400));
+        }
         const image = await mainWindow.webContents.capturePage();
         fs.writeFileSync(path.join(__dirname, `shot-${view}.png`), image.toPNG());
       } catch (err) {
@@ -1212,13 +2089,15 @@ app.whenReady().then(() => {
   }
   setInterval(() => {
     ingestRaw();
+    ingestMetricsRaw();
     if (Date.now() - lastFlush > 30000) {
       flushDay();
+      flushMetricsDay();
       lastFlush = Date.now();
     }
   }, SAMPLE_SECONDS * 1000);
-  setInterval(checkWeeklyReport, 30 * 60 * 1000);
-  setTimeout(() => checkWeeklyReport(process.argv.includes('--weekly-now')), 2500);
+  setInterval(checkReports, 30 * 60 * 1000);
+  setTimeout(() => checkReports(process.argv.includes('--weekly-now')), 2500);
 
   // 通知自检：--test-toast 弹一条周报样例（截图/核对通知头用，不写任何数据）
   if (process.argv.includes('--test-toast')) {
@@ -1245,7 +2124,9 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   quitting = true;
   flushDay();
+  flushMetricsDay();
   sidecar?.kill();
+  metricsSidecar?.kill();
 });
 
 

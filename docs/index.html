@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>屏幕时间账本 Screen Ledger — Windows 屏幕使用时间，记成一本明白账</title>
-<meta name="description" content="屏幕时间账本是一款 Windows 10 / 11 桌面小工具：每 5 秒记录一次前台窗口，只算最前面那个应用，前台与活跃输入两套口径并排看；周一自动周报，中英双语，全程离线，数据只存本机。开源 GPL-3.0。">
+<meta name="description" content="屏幕时间账本是一款 Windows 10 / 11 桌面小工具：每 5 秒记录一次前台窗口，只算最前面那个应用，前台与活跃输入两套口径并排看；周 / 月 / 季 / 年报自动生成；按应用记录 CPU、GPU、内存占用与功率、电量估算、上传下载流量；中英双语，全程离线，数据只存本机。开源 GPL-3.0。">
 <meta name="theme-color" content="#ffffff">
 <meta name="author" content="neurotracee">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="applicable-device" content="pc,mobile">
 <meta property="og:type" content="website">
 <meta property="og:title" content="屏幕时间账本 Screen Ledger — 把屏幕时间记成一本明白账">
-<meta property="og:description" content="只算前台窗口；前台与活跃输入两套口径并排看；周一自动周报；不联网也能用。">
+<meta property="og:description" content="只算前台窗口；前台与活跃输入两套口径并排看；周 / 月 / 季 / 年报自动生成，含性能占用与上传下载流量；不联网也能用。">
 <meta property="og:url" content="https://neurotracee.github.io/screen-ledger/">
 <link rel="canonical" href="https://neurotracee.github.io/screen-ledger/">
 <meta property="og:site_name" content="屏幕时间账本 · Screen Ledger">
@@ -32,7 +32,7 @@
   "alternateName":"Screen Ledger",
   "applicationCategory":"UtilitiesApplication",
   "operatingSystem":"Windows 10 / 11 x64",
-  "softwareVersion":"1.0.2.1",
+  "softwareVersion":"1.0.3.1",
   "fileSize":"98.4 MiB",
   "inLanguage":["zh-CN","en"],
   "license":"https://www.gnu.org/licenses/gpl-3.0.html",
@@ -43,7 +43,7 @@
   "codeRepository":"https://github.com/neurotracee/screen-ledger",
   "url":"https://neurotracee.github.io/screen-ledger/",
   "author":{"@type":"Person","name":"neurotracee","url":"https://github.com/neurotracee"},
-  "description":"Windows 屏幕使用时间账本：每 5 秒记录一次前台窗口，只算最前面那个应用；前台与活跃输入两套口径并排看；周一自动周报；中英双语；数据只存本机。"
+  "description":"Windows 屏幕使用时间账本：每 5 秒记录一次前台窗口，只算最前面那个应用；前台与活跃输入两套口径并排看；周 / 月 / 季 / 年报自动生成；按应用记录 CPU、GPU、内存、功率、电量与上传下载流量；中英双语；数据只存本机。"
 }
 </script>
 <style>
@@ -470,7 +470,7 @@ h1{font-size:clamp(1.9rem,4.6vw,3.5rem);line-height:1.16;letter-spacing:-.035em;
         <a class="btn btn-ghost" href="https://gitee.com/bio234/screen-ledger/releases/latest" target="_blank" rel="noopener"><span>Gitee 镜像</span></a>
         <a class="btn btn-ghost" href="https://github.com/neurotracee/screen-ledger" target="_blank" rel="noopener"><span>查看源码</span></a>
       </div>
-      <p class="hero-meta">Windows 10 / 11 x64 · 最新版 v1.0.2.1 · 约 98.4 MiB · 中英双语 · 免安装</p>
+      <p class="hero-meta">Windows 10 / 11 x64 · 最新版 v1.0.3.1 · 约 98.4 MiB · 中英双语 · 免安装</p>
 
       <!-- 产品界面示意：自适应排版，手机上也清晰 -->
       <div class="hero-preview" role="img" aria-label="屏幕时间账本今天界面示意：前台 9 小时 26 分，活跃输入 4 小时 19 分，活跃占比 46%，电脑醒着 10 小时 59 分；24 小时分布柱状图；应用占用排行 Doubao、Edge、Word、VLC">
@@ -584,13 +584,18 @@ h1{font-size:clamp(1.9rem,4.6vw,3.5rem);line-height:1.16;letter-spacing:-.035em;
         </article>
         <article class="feature-card">
           <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
-          <h3>周一自动周报</h3>
-          <p>每个周一生成上周报告：活跃输入、前台（含挂机）两行，各自带与上周相比的涨跌；同一周只提醒一次。</p>
+          <h3>周 / 月 / 季 / 年报告</h3>
+          <p>周报、月报、季报、年报按周期自动生成，带较上期百分比变化；没有过去数据时不硬造对比，缺机日单独说明。</p>
         </article>
         <article class="feature-card">
           <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></div>
           <h3>统计范围自己定</h3>
           <p>默认跳过系统组件与 Windows 自带应用；单个应用也能排除。原始流水一条不删，开关一开统计就回来。</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l4-5 3 3 4-7 5 6"/><path d="M4 20h16"/></svg></div>
+          <h3>性能与流量</h3>
+          <p>按应用记录 CPU、GPU、内存占用百分比，功率与电量（mAh）估算；整机上传 / 下载流量按天、周、月、季、年汇总，默认整机口径，也可在设置里切换分应用。</p>
         </article>
         <article class="feature-card">
           <div class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.6 5.4 3.6 8.5s-1.1 6-3.6 8.5c-2.5-2.5-3.6-5.4-3.6-8.5S9.5 6 12 3.5z"/></svg></div>
@@ -607,13 +612,13 @@ h1{font-size:clamp(1.9rem,4.6vw,3.5rem);line-height:1.16;letter-spacing:-.035em;
       <div class="sec-head">
         <span class="sec-tag">界面一览</span>
         <h2>每一页，只回答一个问题。</h2>
-        <p class="sub">截图取自程序真实渲染；图中数据为演示用的 12 天合成样本，不是作者的真实使用记录。</p>
+        <p class="sub">截图取自程序真实渲染；图中数据为合成演示样本，不是作者的真实使用记录。</p>
       </div>
       <div class="gallery-tabs" role="tablist" aria-label="界面截图切换">
         <button class="gtab active" type="button" role="tab" aria-selected="true" data-panel="today">今天</button>
         <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="week">本周</button>
         <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="history">历史</button>
-        <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="weekly">周报</button>
+        <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="reports">报告</button>
         <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="settings">设置</button>
         <button class="gtab" type="button" role="tab" aria-selected="false" data-panel="update">更新</button>
       </div>
@@ -631,13 +636,13 @@ h1{font-size:clamp(1.9rem,4.6vw,3.5rem);line-height:1.16;letter-spacing:-.035em;
           <img src="assets/screenshot-history.png" width="2079" height="1313" alt="历史视图：按周汇总最近 8 周，每行显示前台、活跃输入与较上周涨跌" loading="lazy" decoding="async">
           <figcaption class="gcap"><span class="gcap-title">历史</span><span class="gcap-text">按周汇总最近 8 周，每周一行带环比；点任意一行，跳到那一周的应用排行。</span></figcaption>
         </figure>
-        <figure class="gcard" data-panel="weekly">
-          <img src="assets/screenshot-weekly.png" width="2079" height="1313" alt="周报横幅：先显示活跃输入，再显示前台（含挂机），两行各自带较上周涨跌百分比" loading="lazy" decoding="async">
-          <figcaption class="gcap"><span class="gcap-title">周报</span><span class="gcap-text">周一自动弹出上周报告：先「活跃输入」，再「前台（含挂机）」，两行都带较上周涨跌；点横幅直接进面板。</span></figcaption>
+        <figure class="gcard" data-panel="reports">
+          <img src="assets/screenshot-reports.png" width="2079" height="1313" alt="月报界面：顶部为月报总时长、有效开机日均、较上月百分比变化与浏览器使用；中间是应用占用排行；底部为 CPU、GPU、内存、功率、电量、上传与下载流量七项指标与按应用明细" loading="lazy" decoding="async">
+          <figcaption class="gcap"><span class="gcap-title">报告</span><span class="gcap-text">周 / 月 / 季 / 年报一页看全：总时长与有效开机日均、较上期变化、应用排行，以及性能与上传下载流量；没有可比数据时如实标注。</span></figcaption>
         </figure>
         <figure class="gcard" data-panel="settings">
           <img src="assets/screenshot-settings.png" width="2079" height="1313" alt="设置弹窗：界面语言、数据目录、更新检查方式与更新源、统计范围、关于与仓库入口都在一页" loading="lazy" decoding="async">
-          <figcaption class="gcap"><span class="gcap-title">设置</span><span class="gcap-text">界面语言、数据目录、更新检查方式与更新源、统计范围、关于与仓库入口，全在一个 760px 弹窗里。</span></figcaption>
+          <figcaption class="gcap"><span class="gcap-title">设置</span><span class="gcap-text">界面语言、数据目录、更新源、统计范围、周 / 月 / 季 / 年报告与流量通知开关，以及流量口径（默认整机，可切分应用）。</span></figcaption>
         </figure>
         <figure class="gcard" data-panel="update">
           <img src="assets/screenshot-update.png" width="2079" height="1313" alt="检查更新弹窗：发现新版本，底部有立即更新、手动下载与这个版本先不提醒" loading="lazy" decoding="async">
@@ -664,6 +669,7 @@ h1{font-size:clamp(1.9rem,4.6vw,3.5rem);line-height:1.16;letter-spacing:-.035em;
             <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>窗口类名</b>（只用于排除桌面、锁屏这类系统壳）</span></li>
             <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>系统空闲秒数</b>（GetLastInputInfo 的累计值）</span></li>
             <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>采样时间戳</b></span></li>
+            <li><span class="priv-ico ico-ok">✓</span><span class="priv-text"><b>CPU / GPU / 内存占用百分比、功率与网卡收发字节数</b>（只在本机汇总，不上传）</span></li>
           </ul>
         </div>
         <div class="priv-card">
@@ -683,7 +689,7 @@ h1{font-size:clamp(1.9rem,4.6vw,3.5rem);line-height:1.16;letter-spacing:-.035em;
           <div class="flow-step"><span class="flow-k">01</span><span class="flow-b">每 5 秒采样</span><span class="flow-d">前台进程名 · 窗口类名 · 空闲秒数</span></div>
           <div class="flow-step"><span class="flow-k">02</span><span class="flow-b">原始流水</span><span class="flow-d">raw/YYYY-MM-DD.jsonl，每 5 秒一行</span></div>
           <div class="flow-step"><span class="flow-k">03</span><span class="flow-b">按天聚合</span><span class="flow-d">days/YYYY-MM-DD.json，界面直接读取</span></div>
-          <div class="flow-step"><span class="flow-k">04</span><span class="flow-b">面板与周报</span><span class="flow-d">今天 / 本周 / 历史 / 周一自动周报</span></div>
+          <div class="flow-step"><span class="flow-k">04</span><span class="flow-b">面板与报告</span><span class="flow-d">今天 / 本周 / 历史 / 周 · 月 · 季 · 年报</span></div>
         </div>
         <div class="flow-path">
           <span class="flow-path-line"><span>数据目录：</span><code>%APPDATA%\screen-ledger\data</code></span>
@@ -754,7 +760,7 @@ h1{font-size:clamp(1.9rem,4.6vw,3.5rem);line-height:1.16;letter-spacing:-.035em;
       <div class="faq-list">
         <details class="faq" open>
           <summary><span>它和手机上的「屏幕使用时间」有什么不一样？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
-          <p>核心口径一样：只算挂在前台的那个窗口，最小化、被遮挡的不算。搬到 Windows 后多了两套口径并排、24 小时分布、应用占用榜、历史周汇总和周一自动周报。</p>
+          <p>核心口径一样：只算挂在前台的那个窗口，最小化、被遮挡的不算。搬到 Windows 后多了两套口径并排、24 小时分布、应用占用榜、历史周汇总、周 / 月 / 季 / 年报，以及按应用的性能占用与整机上传下载流量。</p>
         </details>
         <details class="faq">
           <summary><span>为什么前台时间比活跃输入多很多？</span><span class="faq-ico" aria-hidden="true">+</span></summary>
