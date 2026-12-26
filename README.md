@@ -147,12 +147,11 @@ npm run dist            # 打便携版，产物在 dist\ScreenLedger-win32-x64
 1. **开机自启**：托盘右键 →「开机自动启动」，勾上即可（写的是 `HKCU\...\Run`，带 `--hidden`）。
 2. **看门狗**：每 5 分钟检查一次，程序不在就静默拉起。
 
-```powershell
-schtasks /Create /F /TN ScreenLedgerWatchdog /SC MINUTE /MO 5 ^
-  /TR "pwsh -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"<项目路径>\scripts\watchdog.ps1\""
+```bat
+schtasks /Create /F /TN ScreenLedgerWatchdog /SC MINUTE /MO 5 /TR "\"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe\" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File \"D:\你的路径\screen-ledger\scripts\watchdog.ps1\""
 ```
 
-> 用便携版时，记得把 `scripts/watchdog.ps1` 里的 `node_modules\electron\dist\electron.exe` 换成 `ScreenLedger.exe` 的路径，否则看门狗找不到程序。
+> 任务计划里的 PowerShell 必须指向系统自带的 `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`，不要指向临时目录或沙箱里的 `pwsh.exe`（路径失效会报 `0x80070002`）。`scripts\watchdog.ps1` 会自动识别源码运行与便携版，并把运行日志写到 `scripts\watchdog.log`；便携版不附带脚本，直接按包内 `使用说明.txt` 把任务指向 `ScreenLedger.exe` 即可。
 
 ## 这个项目是谁做的
 
@@ -276,7 +275,9 @@ https://github.com/neurotracee/screen-ledger
 
 1. **开机自启**：启动时把一项写进注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`（键名 `com.neurotracee.screenledger`），命令带 `--hidden`，登录后只出现在托盘，不弹窗、不抢焦点。托盘右键「开机自动启动」勾选框可以随时撤掉。
 2. **进程内保活**：单实例锁（不会开两份重复记时）、关窗只隐藏、采集进程退出 5 秒后自动重启、渲染进程崩溃或失去响应时自动重载。
-3. **进程外看门狗**：`scripts/watchdog.ps1` 由任务计划程序 `ScreenLedgerWatchdog` 每 5 分钟跑一次，发现主程序不在就静默拉起。不想要就 `schtasks /Delete /TN ScreenLedgerWatchdog /F`。
+3. **进程外看门狗**：`scripts/watchdog.ps1` 由任务计划程序 `ScreenLedgerWatchdog` 每 5 分钟跑一次，发现主程序不在就静默拉起；任务必须用系统自带的 Windows PowerShell，脚本会驻留等待主程序退出，并把日志写到 `scripts\watchdog.log`。不想要就 `schtasks /Delete /TN ScreenLedgerWatchdog /F`。
+
+> 排障：如果主程序从开机自启或看门狗启动后立刻退出（退出码 9），检查用户环境变量 `NODE_OPTIONS` 是否带了 Electron 33 不认的参数（例如 `--use-system-ca`）；看门狗会清空子进程的 `NODE_OPTIONS` 作防御，全局变量本身也建议移除。
 
 > 说明：这是「尽量别断」的方案，不是防卸载级的守护。真要有人拿任务管理器结束进程并顺手删掉计划任务，它也会停——本工具是给自己记账的，不做对抗。
 
@@ -518,7 +519,7 @@ Building the portable bundle yourself:
 npm run dist            # output in dist\ScreenLedger-win32-x64
 ```
 
-Autostart is a tray-menu checkbox; the watchdog is one `schtasks` line — both described in the Chinese section and in `scripts/watchdog.ps1`. When you run the portable build, point the watchdog at `ScreenLedger.exe` instead of the Electron binary.
+Autostart is a tray-menu checkbox; the watchdog is one `schtasks` line — both described in the Chinese section. `scripts/watchdog.ps1` auto-detects a source checkout or a portable folder, must run under the built-in Windows PowerShell (not a temporary `pwsh.exe` path), waits for the app to exit, and logs to `scripts\watchdog.log`. The portable package has no `scripts` folder; follow `使用说明.txt` and point the task directly at `ScreenLedger.exe`.
 
 ## Who made this
 
